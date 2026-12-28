@@ -5631,5 +5631,543 @@
   }
 })();
 </script>
+
+<!-- === AUTH MODULE (REGISTER / LOGIN / EXISTING PLAYER MIGRATION) === -->
+<style>
+  #auth-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #auth-overlay.visible { display: flex; }
+  .auth-card {
+    width: 100%;
+    max-width: 340px;
+    background: #ffffff;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    text-align: center;
+  }
+  .auth-header {
+    background: linear-gradient(135deg, #0984e3, #6c5ce7);
+    color: #ffffff;
+    padding: 16px 20px;
+    font-size: 18px;
+    font-weight: 900;
+  }
+  .auth-body {
+    padding: 16px 18px 18px 18px;
+    text-align: left;
+  }
+  .auth-desc {
+    font-size: 13px;
+    color: #475569;
+    margin: 0 0 12px 0;
+    line-height: 1.4;
+  }
+  .auth-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .auth-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1e293b;
+    background: #f8fafc;
+    margin-bottom: 10px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: auto;
+  }
+  .auth-input:focus { border-color: #0984e3; background: #ffffff; }
+  .auth-err {
+    display: none;
+    color: #e74c3c;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    line-height: 1.35;
+  }
+  .auth-offline-btn {
+    display: none;
+    width: 100%;
+    margin-top: 8px;
+    background: #94a3b8;
+    color: #fff;
+    border: none;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  body.snow-theme .auth-card {
+    background: linear-gradient(180deg, #ffffff 0%, #eaf6ff 100%);
+    border: 3px solid #74b9ff;
+  }
+</style>
+
+<script>
+(function () {
+  var AUTH_DONE_KEY = "my_game_auth_done";
+  var AUTH_HANDLE_KEY = "my_game_auth_handle";
+  var authMode = "register";
+  var authInitialized = false;
+
+  // Pure-JS deterministic SHA-256 (works identically on https:// and file://)
+  function sha256(ascii) {
+    function rightRotate(value, amount) {
+      return (value >>> amount) | (value << (32 - amount));
+    }
+    var mathPow = Math.pow;
+    var maxWord = mathPow(2, 32);
+    var lengthProperty = "length";
+    var i, j;
+    var result = "";
+    var words = [];
+    var asciiBitLength = ascii[lengthProperty] * 8;
+    var hash = sha256.h = sha256.h || [];
+    var k = sha256.k = sha256.k || [];
+    var primeCounter = k[lengthProperty];
+    var isComposite = {};
+    for (var candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += "\x80";
+    while (ascii[lengthProperty] % 64 - 56) ascii += "\x00";
+    for (i = 0; i < ascii[lengthProperty]; i++) {
+      j = ascii.charCodeAt(i);
+      if (j >> 8) return "";
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
+    words[words[lengthProperty]] = (asciiBitLength);
+    for (j = 0; j < words[lengthProperty];) {
+      var w = words.slice(j, j += 16);
+      var oldHash = hash;
+      hash = hash.slice(0, 8);
+      for (i = 0; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2];
+        var a = hash[0], e = hash[4];
+        var temp1 = hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0
+          );
+        var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (i = 0; i < 8; i++) {
+      for (j = 3; j + 1; j--) {
+        var b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? 0 : "") + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  function hashPassword(pwd) {
+    var utf8 = unescape(encodeURIComponent("skakalker_v1:" + String(pwd)));
+    return sha256(utf8);
+  }
+
+  function sanitizeAuthKey(str) {
+    return String(str || "")
+      .trim()
+      .replace(/^@+/, "")
+      .toLowerCase()
+      .replace(/[.#$\[\]\/\s]+/g, "_");
+  }
+
+  function hasExistingProgress() {
+    if (typeof userCoins !== "undefined" && userCoins > 0) return true;
+    var dn = localStorage.getItem("my_game_display_name") || localStorage.getItem("my_game_username");
+    if (dn && dn !== "\u0418\u0433\u0440\u043e\u043a") return true;
+    var hdl = localStorage.getItem("my_game_handle");
+    if (hdl && hdl !== "username") return true;
+
+    var boolKeys = [
+      "my_game_good_rope", "my_game_color_rope", "my_game_halloween_rope",
+      "my_game_christmas_rope", "my_game_ski_rope", "my_game_list_rope",
+      "my_game_oak_rope", "my_game_mercedes_rope", "my_game_leaf_rope",
+      "my_game_flower_rope", "my_game_daisy_rope", "my_game_lava_rope",
+      "my_game_elytra_rope", "my_game_sponsor_rope", "my_game_elite_rope",
+      "my_game_power_clear", "my_game_owned_city", "my_game_sub_merc",
+      "my_game_used_trial", "my_game_w_rain", "my_game_w_fog",
+      "my_game_w_thunder", "my_game_w_snow", "my_game_promo_christmas2027"
+    ];
+    for (var i = 0; i < boolKeys.length; i++) {
+      if (localStorage.getItem(boolKeys[i]) === "true") return true;
+    }
+    if (typeof questsData !== "undefined" && questsData) {
+      for (var k in questsData) {
+        if (questsData[k] && (questsData[k].progress > 0 || questsData[k].done)) return true;
+      }
+    }
+    return false;
+  }
+
+  function injectAuthUI() {
+    if (document.getElementById("auth-overlay")) return;
+    var html = [
+      '<div id="auth-overlay">',
+      '  <div class="auth-card">',
+      '    <div class="auth-header" id="auth-header-title">&#128100; \u0414\u043e\u0431\u0440\u043e \u043f\u043e\u0436\u0430\u043b\u043e\u0432\u0430\u0442\u044c!</div>',
+      '    <div class="tabs-row" id="auth-tabs-row">',
+      '      <div class="tab active" id="auth-tab-register" onclick="AuthEngine.switchTab(\'register\')">\u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f</div>',
+      '      <div class="tab" id="auth-tab-login" onclick="AuthEngine.switchTab(\'login\')">\u0412\u0445\u043e\u0434</div>',
+      '    </div>',
+      '    <div class="auth-body">',
+      '      <p class="auth-desc" id="auth-desc-text"></p>',
+      '      <div id="auth-nick-group">',
+      '        <label class="auth-label">\u041d\u0438\u043a (\u0432\u0438\u0434\u044f\u0442 \u0434\u0440\u0443\u0433\u0438\u0435 \u0438\u0433\u0440\u043e\u043a\u0438):</label>',
+      '        <input id="auth-nick-input" class="auth-input" type="text" maxlength="18" placeholder="\u041d\u0430\u043f\u0440\u0438\u043c\u0435\u0440: MaxPro" autocomplete="off">',
+      '      </div>',
+      '      <label class="auth-label" id="auth-handle-label">\u042e\u0437\u0435\u0440\u043d\u0435\u0439\u043c (\u0431\u0435\u0437 @):</label>',
+      '      <input id="auth-handle-input" class="auth-input" type="text" maxlength="18" placeholder="\u041d\u0430\u043f\u0440\u0438\u043c\u0435\u0440: max_pro" autocomplete="username">',
+      '      <label class="auth-label">\u041f\u0430\u0440\u043e\u043b\u044c (\u043e\u0442 4 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432):</label>',
+      '      <input id="auth-pass-input" class="auth-input" type="password" maxlength="32" placeholder="\u0412\u0432\u0435\u0434\u0438 \u043f\u0430\u0440\u043e\u043b\u044c" autocomplete="current-password">',
+      '      <div id="auth-err-box" class="auth-err"></div>',
+      '      <button id="auth-submit-btn" class="action-btn" style="width:100%;padding:12px;font-size:15px;" onclick="AuthEngine.submit()">\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c</button>',
+      '      <button id="auth-offline-btn" class="auth-offline-btn" onclick="AuthEngine.skipOffline()">\u0418\u0433\u0440\u0430\u0442\u044c \u043e\u0444\u0444\u043b\u0430\u0439\u043d (\u0431\u0435\u0437 \u0441\u0435\u0442\u0438)</button>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join("\n");
+    document.body.insertAdjacentHTML("beforeend", html);
+
+    var passInp = document.getElementById("auth-pass-input");
+    if (passInp) {
+      passInp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          AuthEngine.submit();
+        }
+      });
+    }
+  }
+
+  function showAuthError(msg) {
+    var box = document.getElementById("auth-err-box");
+    if (!box) return;
+    if (!msg) {
+      box.style.display = "none";
+      box.textContent = "";
+    } else {
+      box.style.display = "block";
+      box.textContent = msg;
+    }
+  }
+
+  function getDbSafe() {
+    if (window.firebase && firebase.apps && firebase.apps.length && firebase.database) {
+      return firebase.database();
+    }
+    return null;
+  }
+
+  function applyLoadedAccountData(data, loginHandle) {
+    var savedOta = localStorage.getItem(GameOTA.STORAGE_KEY);
+    var savedGfx = localStorage.getItem("my_game_gfx_quality");
+    localStorage.clear();
+    if (savedOta) localStorage.setItem(GameOTA.STORAGE_KEY, savedOta);
+    if (savedGfx) localStorage.setItem("my_game_gfx_quality", savedGfx);
+    localStorage.setItem("my_game_update_v120_release", "true");
+    localStorage.setItem(AUTH_DONE_KEY, "true");
+    localStorage.setItem(AUTH_HANDLE_KEY, loginHandle);
+
+    if (data.id) localStorage.setItem("my_game_player_id", String(data.id));
+    if (data.coins !== undefined) localStorage.setItem("my_game_coins", parseInt(data.coins) || 0);
+    if (data.bonus137196) localStorage.setItem("my_game_bonus_137196_claimed", "true");
+    if (data.promoChristmas2027) localStorage.setItem("my_game_promo_christmas2027", "true");
+    if (data.ropes) {
+      var rKeys = ["good","color","halloween","christmas","ski","list","oak","mercedes","leaf","flower","daisy","lava","elytra","sponsor","elite"];
+      for (var i = 0; i < rKeys.length; i++) {
+        var k = rKeys[i];
+        localStorage.setItem("my_game_" + k + "_rope", data.ropes[k] ? "true" : "false");
+      }
+      localStorage.setItem("my_game_elite_frozen", data.ropes.eliteFrozen ? "true" : "false");
+      localStorage.setItem("my_game_elite_freeze_end", parseInt(data.ropes.eliteFreezeEnd) || 0);
+    }
+    if (data.powers) {
+      localStorage.setItem("my_game_power_clear", data.powers.clear ? "true" : "false");
+      localStorage.setItem("my_game_equipped_power", data.powers.equipped || "none");
+    }
+    if (data.maps) {
+      localStorage.setItem("my_game_owned_city", data.maps.city ? "true" : "false");
+      localStorage.setItem("my_game_current_map", data.maps.current || "forest");
+      if (data.maps.price) localStorage.setItem("my_game_city_price", data.maps.price);
+    }
+    if (data.equipped) localStorage.setItem("my_game_equipped_rope", data.equipped);
+    localStorage.setItem("my_game_sub_merc", data.subMerc ? "true" : "false");
+    if (data.sub) {
+      localStorage.setItem("my_game_used_trial", data.sub.trial ? "true" : "false");
+      localStorage.setItem("my_game_active_sub", data.sub.active || "none");
+      localStorage.setItem("my_game_sub_end_time", parseInt(data.sub.end) || 0);
+    }
+    if (data.quests) localStorage.setItem("my_game_quests_data", JSON.stringify(data.quests));
+    if (data.names) {
+      if (data.names.display) localStorage.setItem("my_game_display_name", data.names.display);
+      if (data.names.handle) localStorage.setItem("my_game_handle", data.names.handle);
+    }
+    if (data.env) {
+      localStorage.setItem("my_game_time", data.env.time || "day");
+      localStorage.setItem("my_game_w_rain", data.env.wRain ? "true" : "false");
+      localStorage.setItem("my_game_w_fog", data.env.wFog ? "true" : "false");
+      localStorage.setItem("my_game_w_thunder", data.env.wThunder ? "true" : "false");
+      localStorage.setItem("my_game_w_snow", data.env.wSnow ? "true" : "false");
+      localStorage.setItem("my_game_active_weather", data.env.activeW || "clear");
+    }
+  }
+
+  function syncAccountSaveToCloud() {
+    if (localStorage.getItem(AUTH_DONE_KEY) !== "true") return;
+    var hdl = localStorage.getItem(AUTH_HANDLE_KEY) || handle;
+    var key = sanitizeAuthKey(hdl);
+    var db = getDbSafe();
+    if (!db || !key || typeof buildSaveObject !== "function") return;
+    db.ref("accounts/" + key + "/saveData").set(buildSaveObject()).catch(function () {});
+  }
+
+  function renderAuthMode() {
+    var hdr = document.getElementById("auth-header-title");
+    var tabs = document.getElementById("auth-tabs-row");
+    var desc = document.getElementById("auth-desc-text");
+    var nickGroup = document.getElementById("auth-nick-group");
+    var hdlLabel = document.getElementById("auth-handle-label");
+    var btn = document.getElementById("auth-submit-btn");
+    var tReg = document.getElementById("auth-tab-register");
+    var tLog = document.getElementById("auth-tab-login");
+
+    showAuthError("");
+
+    if (authMode === "migrate") {
+      if (hdr) hdr.innerHTML = "&#128274; \u0417\u0430\u0449\u0438\u0442\u0430 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430";
+      if (tabs) tabs.style.display = "none";
+      if (nickGroup) nickGroup.style.display = "none";
+      if (desc) desc.textContent = "\u0412\u0435\u0441\u044c \u0442\u0432\u043e\u0439 \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d! \u041f\u0440\u0438 \u0436\u0435\u043b\u0430\u043d\u0438\u0438 \u043c\u043e\u0436\u0435\u0448\u044c \u0441\u0434\u0435\u043b\u0430\u0442\u044c \u043d\u043e\u0432\u044b\u0439 \u044e\u0437\u0435\u0440\u043d\u0435\u0439\u043c (@) \u0438 \u043f\u0440\u0438\u0434\u0443\u043c\u0430\u0442\u044c \u043f\u0430\u0440\u043e\u043b\u044c \u0434\u043b\u044f \u0432\u0445\u043e\u0434\u0430.";
+      if (hdlLabel) hdlLabel.textContent = "\u042e\u0437\u0435\u0440\u043d\u0435\u0439\u043c (\u0431\u0435\u0437 @, \u043c\u043e\u0436\u043d\u043e \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c):";
+      if (btn) btn.textContent = "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438 \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c";
+      var hInp = document.getElementById("auth-handle-input");
+      if (hInp) hInp.value = (handle && handle !== "username") ? handle : "";
+    } else if (authMode === "register") {
+      if (hdr) hdr.innerHTML = "&#128100; \u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f";
+      if (tabs) tabs.style.display = "flex";
+      if (tReg) tReg.className = "tab active";
+      if (tLog) tLog.className = "tab";
+      if (nickGroup) nickGroup.style.display = "block";
+      if (desc) desc.textContent = "\u0421\u043e\u0437\u0434\u0430\u0439 \u0430\u043a\u043a\u0430\u0443\u043d\u0442, \u0447\u0442\u043e\u0431\u044b \u0438\u0433\u0440\u0430\u0442\u044c \u043e\u043d\u043b\u0430\u0439\u043d \u0438 \u043d\u0435 \u043f\u043e\u0442\u0435\u0440\u044f\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441.";
+      if (hdlLabel) hdlLabel.textContent = "\u042e\u0437\u0435\u0440\u043d\u0435\u0439\u043c (\u0431\u0435\u0437 @, \u0434\u043b\u044f \u0432\u0445\u043e\u0434\u0430):";
+      if (btn) btn.textContent = "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0430\u043a\u043a\u0430\u0443\u043d\u0442";
+    } else {
+      if (hdr) hdr.innerHTML = "&#128273; \u0412\u0445\u043e\u0434 \u0432 \u0430\u043a\u043a\u0430\u0443\u043d\u0442";
+      if (tabs) tabs.style.display = "flex";
+      if (tReg) tReg.className = "tab";
+      if (tLog) tLog.className = "tab active";
+      if (nickGroup) nickGroup.style.display = "none";
+      if (desc) desc.textContent = "\u0412\u0432\u0435\u0434\u0438 \u0441\u0432\u043e\u0439 \u044e\u0437\u0435\u0440\u043d\u0435\u0439\u043c \u0438 \u043f\u0430\u0440\u043e\u043b\u044c, \u0447\u0442\u043e\u0431\u044b \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441.";
+      if (hdlLabel) hdlLabel.textContent = "\u042e\u0437\u0435\u0440\u043d\u0435\u0439\u043c (\u0431\u0435\u0437 @):";
+      if (btn) btn.textContent = "\u0412\u043e\u0439\u0442\u0438";
+    }
+  }
+
+  function openAuthOverlayIfNeeded() {
+    if (localStorage.getItem(AUTH_DONE_KEY) === "true") return;
+    var ov = document.getElementById("auth-overlay");
+    if (!ov) return;
+
+    authMode = hasExistingProgress() ? "migrate" : "register";
+    renderAuthMode();
+    ov.classList.add("visible");
+
+    // Show offline skip button only if Firebase is not connected after 4 seconds
+    setTimeout(function () {
+      var offBtn = document.getElementById("auth-offline-btn");
+      if (offBtn && !getDbSafe()) offBtn.style.display = "block";
+    }, 4000);
+  }
+
+  window.AuthEngine = {
+    switchTab: function (tab) {
+      authMode = (tab === "login") ? "login" : "register";
+      renderAuthMode();
+    },
+
+    skipOffline: function () {
+      var ov = document.getElementById("auth-overlay");
+      if (ov) ov.classList.remove("visible");
+    },
+
+    submit: function () {
+      showAuthError("");
+      var db = getDbSafe();
+      if (!db) {
+        showAuthError("\u041d\u0435\u0442 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443. \u041f\u0440\u043e\u0432\u0435\u0440\u044c \u0438\u043d\u0442\u0435\u0440\u043d\u0435\u0442 \u0438\u043b\u0438 VPN.");
+        var offBtn = document.getElementById("auth-offline-btn");
+        if (offBtn) offBtn.style.display = "block";
+        return;
+      }
+
+      var nickInp = document.getElementById("auth-nick-input");
+      var hdlInp = document.getElementById("auth-handle-input");
+      var passInp = document.getElementById("auth-pass-input");
+      var btn = document.getElementById("auth-submit-btn");
+
+      var rawHdl = (hdlInp ? hdlInp.value : "").trim().replace(/^@+/, "").trim().slice(0, 18);
+      var key = sanitizeAuthKey(rawHdl);
+      var pass = passInp ? passInp.value : "";
+
+      if (!key || key.length < 2) {
+        showAuthError("\u042e\u0437\u0435\u0440\u043d\u0435\u0439\u043c \u0434\u043e\u043b\u0436\u0435\u043d \u0431\u044b\u0442\u044c \u043e\u0442 2 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432.");
+        return;
+      }
+      if (!pass || pass.length < 4) {
+        showAuthError("\u041f\u0430\u0440\u043e\u043b\u044c \u0434\u043e\u043b\u0436\u0435\u043d \u0431\u044b\u0442\u044c \u043e\u0442 4 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432.");
+        return;
+      }
+
+      var passHash = hashPassword(pass);
+      if (btn) btn.disabled = true;
+
+      if (authMode === "login") {
+        db.ref("accounts/" + key).once("value").then(function (snap) {
+          var acc = snap.val();
+          if (!acc) {
+            showAuthError("\u0410\u043a\u043a\u0430\u0443\u043d\u0442 \u0441 \u0442\u0430\u043a\u0438\u043c \u044e\u0437\u0435\u0440\u043d\u0435\u0439\u043c\u043e\u043c \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d.");
+            if (btn) btn.disabled = false;
+            return;
+          }
+          if (acc.passHash !== passHash) {
+            showAuthError("\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c!");
+            if (btn) btn.disabled = false;
+            return;
+          }
+          var saveObj = acc.saveData || {
+            id: acc.id,
+            names: { display: acc.displayName || acc.handle, handle: acc.handle || rawHdl }
+          };
+          applyLoadedAccountData(saveObj, acc.handle || rawHdl);
+          location.reload();
+        }).catch(function () {
+          showAuthError("\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c.");
+          if (btn) btn.disabled = false;
+        });
+        return;
+      }
+
+      // Register or Migrate
+      var finalNick = displayName || "\u0418\u0433\u0440\u043e\u043a";
+      if (authMode === "register") {
+        var rawNick = (nickInp ? nickInp.value : "").trim().slice(0, 18);
+        if (rawNick.length < 2) {
+          showAuthError("\u041f\u0440\u0438\u0434\u0443\u043c\u0430\u0439 \u043d\u0438\u043a \u043e\u0442 2 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432.");
+          if (btn) btn.disabled = false;
+          return;
+        }
+        finalNick = rawNick;
+      }
+
+      db.ref("accounts/" + key).once("value").then(function (snap) {
+        var existing = snap.val();
+        if (existing && String(existing.id) !== String(playerId)) {
+          showAuthError("\u042d\u0442\u043e\u0442 \u044e\u0437\u0435\u0440\u043d\u0435\u0439\u043c \u0443\u0436\u0435 \u0437\u0430\u043d\u044f\u0442! \u041f\u0440\u0438\u0434\u0443\u043c\u0430\u0439 \u0434\u0440\u0443\u0433\u043e\u0439.");
+          if (btn) btn.disabled = false;
+          return;
+        }
+
+        // Update local profile state before building save object
+        displayName = finalNick;
+        handle = rawHdl;
+        localStorage.setItem("my_game_display_name", displayName);
+        localStorage.setItem("my_game_handle", handle);
+        localStorage.setItem(AUTH_DONE_KEY, "true");
+        localStorage.setItem(AUTH_HANDLE_KEY, handle);
+
+        var saveObj = (typeof buildSaveObject === "function") ? buildSaveObject() : { id: String(playerId) };
+        var updates = {};
+        updates["accounts/" + key] = {
+          id: String(playerId),
+          handle: handle,
+          displayName: displayName,
+          passHash: passHash,
+          saveData: saveObj,
+          updatedAt: firebase.database.ServerValue.TIMESTAMP
+        };
+        updates["handles/" + key] = {
+          id: String(playerId),
+          value: handle,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        };
+        updates["users/" + playerId] = {
+          id: String(playerId),
+          name: displayName,
+          nameLower: displayName.toLowerCase(),
+          handle: handle,
+          handleLower: handle.toLowerCase(),
+          rope: equippedRope || "basic",
+          ts: firebase.database.ServerValue.TIMESTAMP
+        };
+
+        return db.ref().update(updates).then(function () {
+          if (typeof updateUsernameUI === "function") updateUsernameUI();
+          var ov = document.getElementById("auth-overlay");
+          if (ov) ov.classList.remove("visible");
+          if (btn) btn.disabled = false;
+        });
+      }).catch(function () {
+        showAuthError("\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        if (btn) btn.disabled = false;
+      });
+    }
+  };
+
+  function bootAuth() {
+    if (authInitialized) return;
+    authInitialized = true;
+    try {
+      injectAuthUI();
+      openAuthOverlayIfNeeded();
+      // Periodically sync progress to cloud account
+      setInterval(syncAccountSaveToCloud, 60000);
+    } catch (e) {}
+  }
+
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", bootAuth);
+  } else {
+    bootAuth();
+  }
+})();
+</script>
 </body>
 </html>
