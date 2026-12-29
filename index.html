@@ -380,7 +380,7 @@
       <button class="square-btn" onclick="openModal('settings-window'); backToSettingsMain();">⚙️</button>
     </div>
 
-    <button id="update-btn" class="hide-in-game" onclick="openModal('update-window')">❗️ v<span class="game-version-text">1.2.0</span></button>
+    <button id="update-btn" class="hide-in-game" onclick="openModal('update-window')">❗️ v<span class="game-version-text">1.3.0</span></button>
 
     <div id="play-wrapper" class="hide-in-game">
       <button id="play-btn" onclick="startGame()">ИГРАТЬ</button>
@@ -597,8 +597,11 @@
 
     <!-- ОБНОВЛЕНИЕ -->
     <div id="update-window" class="modal-window common-window">
-      <h2 style="margin-top:0" id="update-window-title">Обновление 1.2.0 ❄️🤝</h2>
+      <h2 style="margin-top:0" id="update-window-title">Обновление 1.3.0 🛡️👑</h2>
       <div id="update-window-body" style="text-align:left; font-size: 14px; line-height: 1.45;">
+        🛡️ <b>Регистрация по заявкам (лимит 20 слотов):</b> Новые игроки отправляют заявку на одобрение администратору. Отклонённые устройства блокируются автоматически.<br><br>
+        💬 <b>Автоочистка чатов:</b> В каждом личном диалоге хранятся только 10 последних сообщений — старые удаляются автоматически, чтобы база не переполнялась.<br><br>
+        👑 <b>Админ-панель и галочка ✅:</b> Скрытая панель управления заявками, банами и галочками для аккаунта администратора.<br><br>
         📶 <b>Переход на IndexedDB (Оффлайн):</b> В настройках появился раздел <b>«Оффлайн и кэш»</b>. Скачай 3D-движок в память телефона (~0.6 МБ) и играй без интернета; кэш можно очистить в любой момент без потери прогресса.<br><br>
         🤝 <b>Трейды с ботами:</b> 10 ботов с английскими именами обновляются каждые 5 часов! Предлагай скакалки и добавляй «+ Монеты», бот оценивает стоимость и думает разное время — среди них встречаются щедрые боты!<br><br>
         🎟️ <b>Промокоды в магазине:</b> Добавлена 4-я вкладка «Промокоды». Код <b>Christmas2027</b> (ввод до 27.12.2026 00:00) открывает сразу все скакалки и подписки в наличии до 2 января 2027!<br><br>
@@ -683,7 +686,7 @@
       <!-- РАЗДЕЛ ОБНОВЛЕНИЙ (OTA) -->
       <div id="settings-updates">
         <h2 style="margin-top:0; margin-bottom:8px;">Обновления 🔄</h2>
-        <div class="ota-version-badge">Версия игры: v<span class="game-version-text">1.2.0</span></div>
+        <div class="ota-version-badge">Версия игры: v<span class="game-version-text">1.3.0</span></div>
         <p style="font-size:12px; color:#666; margin:0 0 10px 0; text-align:left;">
           Вставь зашифрованный код обновления (<b>OTA1:...</b>), чтобы установить новые функции или исправить ошибки прямо внутри игры.
         </p>
@@ -786,7 +789,7 @@
       try { return JSON.parse(str); } catch (e) { return fallback; }
     }
 
-    const GAME_BASE_VERSION = '1.2.0';
+    const GAME_BASE_VERSION = '1.3.0';
     let currentGameVersion = GAME_BASE_VERSION;
     let graphicsQuality = localStorage.getItem('my_game_gfx_quality') || 'high';
 
@@ -4084,13 +4087,26 @@
     return !p.ts || (nowServer - p.ts <= 45000);
   }
 
+  function isUserVerified(uid) {
+    var id = String(uid);
+    var on = onlinePlayers[id];
+    var dir = usersDirectory[id];
+    if (String(id) === String(playerId) && (window._myVerified || window._myIsAdmin)) return true;
+    return Boolean((on && on.verified) || (dir && (dir.verified || dir.isAdmin)));
+  }
+
+  function formatVerifiedName(uid, rawName) {
+    var base = rawName || "\u0418\u0433\u0440\u043e\u043a";
+    return isUserVerified(uid) ? (base + " \u2705") : base;
+  }
+
   function getFreshUserInfo(uid, fallbackName, fallbackHandle) {
     var id = String(uid);
     var on = onlinePlayers[id];
     var dir = usersDirectory[id];
-    var name = (on && on.name) || (dir && dir.name) || fallbackName || "\u0418\u0433\u0440\u043e\u043a";
+    var rawName = (on && on.name) || (dir && dir.name) || fallbackName || "\u0418\u0433\u0440\u043e\u043a";
     var hdl = (on && on.handle) || (dir && dir.handle) || fallbackHandle || "username";
-    return { id: id, name: name, handle: hdl };
+    return { id: id, name: formatVerifiedName(id, rawName), rawName: rawName, handle: hdl, verified: isUserVerified(id) };
   }
 
   function loadExternalScript(src) {
@@ -4313,7 +4329,7 @@
   // === 2. UNIQUE NICKNAMES & DIRECTORY SYNC ===
   function syncMyUserDirectory() {
     if (!db || !isConnected) return;
-    db.ref("users/" + playerId).set({
+    db.ref("users/" + playerId).update({
       id: String(playerId),
       name: displayName || "\u0418\u0433\u0440\u043e\u043a",
       nameLower: String(displayName || "\u0418\u0433\u0440\u043e\u043a").trim().toLowerCase(),
@@ -4581,7 +4597,7 @@
       var title = document.createElement("span");
       title.className = "item-title";
       title.style.fontSize = "14px";
-      title.textContent = (isPlayerOnline(tid) ? "\ud83d\udfe2 " : "\u26aa ") + (m.name || "\u0418\u0433\u0440\u043e\u043a");
+      title.textContent = (isPlayerOnline(tid) ? "\ud83d\udfe2 " : "\u26aa ") + formatVerifiedName(tid, m.name);
 
       var sub = document.createElement("span");
       sub.style.cssText = "font-size:11px;color:#64748b;display:block;";
@@ -4895,7 +4911,7 @@
       head.className = "fchat-head";
       var nEl = document.createElement("span");
       nEl.className = "fchat-name";
-      nEl.textContent = m.name || "\u0418\u0433\u0440\u043e\u043a";
+      nEl.textContent = formatVerifiedName(m.id, m.name);
       var tEl = document.createElement("span");
       tEl.className = "fchat-time";
       tEl.textContent = formatMsgTime(m.ts);
@@ -4937,7 +4953,7 @@
       info.className = "item-info";
       var title = document.createElement("span");
       title.className = "item-title";
-      title.textContent = (pl.name || "\u0418\u0433\u0440\u043e\u043a") + (isMe ? " (\u0422\u044b)" : "");
+      title.textContent = formatVerifiedName(pl.id, pl.name) + (isMe ? " (\u0422\u044b)" : "");
       var sub = document.createElement("span");
       sub.style.cssText = "font-size:12px;color:#64748b;display:block;";
       var mapTxt = pl.map === "city" ? "\u0413\u043e\u0440\u043e\u0434" : "\u041b\u0435\u0441";
@@ -5132,7 +5148,8 @@
             av.ropeMat.color.setHex(ROPE_HEX_COLORS[av.lastRope] || 0x95a5a6);
           }
 
-          var label = p.playing ? ((p.name || "\u0418\u0433\u0440\u043e\u043a") + " " + (p.dist || 0) + "\u043c") : (p.name || "\u0418\u0433\u0440\u043e\u043a");
+          var vName = formatVerifiedName(id, p.name);
+          var label = p.playing ? (vName + " " + (p.dist || 0) + "\u043c") : vName;
           if (av.lastLabel !== label) {
             av.lastLabel = label;
             drawNameCanvas(av.tagObj.ctx, label);
@@ -5187,11 +5204,12 @@
 
   function pushMyPresence(force) {
     if (!db || !isConnected) return;
+    if (window._isBannedPlayer || localStorage.getItem("my_game_auth_done") !== "true") return;
     var px = (typeof playerGroup !== "undefined" && playerGroup) ? Number(playerGroup.position.x.toFixed(2)) : 0;
     var py = (typeof playerGroup !== "undefined" && playerGroup) ? Number(playerGroup.position.y.toFixed(2)) : 0;
     var dist = Math.floor(sessionDistance || 0);
     var pidStr = currentPartyId || "";
-    var stateKey = [displayName, handle, equippedRope, currentMap, isPlaying, px, py, dist, userCoins, pidStr].join("|");
+    var stateKey = [displayName, handle, equippedRope, currentMap, isPlaying, px, py, dist, userCoins, pidStr, Boolean(window._myVerified || window._myIsAdmin)].join("|");
     if (!force && stateKey === lastPushKey) return;
     lastPushKey = stateKey;
 
@@ -5207,6 +5225,7 @@
       y: py,
       dist: dist,
       partyId: pidStr,
+      verified: Boolean(window._myVerified || window._myIsAdmin),
       ts: firebase.database.ServerValue.TIMESTAMP
     });
   }
@@ -5233,8 +5252,10 @@
         isConnected = Boolean(snap.val());
         if (isConnected) {
           db.ref("online/" + playerId).onDisconnect().remove();
-          syncMyUserDirectory();
-          pushMyPresence(true);
+          if (!window._isBannedPlayer && localStorage.getItem("my_game_auth_done") === "true") {
+            syncMyUserDirectory();
+            pushMyPresence(true);
+          }
           if (displayName && displayName !== "\u0418\u0433\u0440\u043e\u043a") {
             claimUniqueKey("nicknames", displayName, null).catch(function () {});
           }
@@ -5543,7 +5564,7 @@
       if (titleEl) titleEl.textContent = "\ud83d\udcac " + fInfo.name;
 
       var chatId = [String(playerId), fid].sort().join("_");
-      activeChatRef = db.ref("friendChats/" + chatId + "/messages").limitToLast(50);
+      activeChatRef = db.ref("friendChats/" + chatId + "/messages").limitToLast(10);
       activeChatRef.on("value", function (snap) {
         var val = snap.val() || {};
         var list = [];
@@ -5599,11 +5620,27 @@
       var chatId = [String(playerId), String(activeChatFriendId)].sort().join("_");
       var msgText = text.slice(0, 160);
 
-      db.ref("friendChats/" + chatId + "/messages").push({
+      var MAX_CHAT_MESSAGES = 10;
+      var msgsRef = db.ref("friendChats/" + chatId + "/messages");
+      msgsRef.push({
         id: String(playerId),
         name: displayName || "\u0418\u0433\u0440\u043e\u043a",
         text: msgText,
         ts: firebase.database.ServerValue.TIMESTAMP
+      }).then(function () {
+        msgsRef.once("value", function (snap) {
+          var count = snap.numChildren();
+          if (count > MAX_CHAT_MESSAGES) {
+            var toDelete = count - MAX_CHAT_MESSAGES;
+            var deleted = 0;
+            snap.forEach(function (child) {
+              if (deleted < toDelete) {
+                child.ref.remove().catch(function () {});
+                deleted++;
+              }
+            });
+          }
+        });
       });
 
       db.ref("friendChatsMeta/" + activeChatFriendId + "/" + playerId).set({
@@ -5632,28 +5669,29 @@
 })();
 </script>
 
-<!-- === AUTH MODULE (REGISTER / LOGIN / EXISTING PLAYER MIGRATION) === -->
+<!-- === AUTH + MODERATION QUEUE (20 SLOTS) + ADMIN PANEL MODULE === -->
 <style>
-  #auth-overlay {
+  #auth-overlay, #ban-overlay {
     display: none;
     position: fixed;
     inset: 0;
     z-index: 2500;
-    background: rgba(15, 23, 42, 0.78);
+    background: rgba(15, 23, 42, 0.84);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     align-items: center;
     justify-content: center;
     padding: 16px;
   }
-  #auth-overlay.visible { display: flex; }
+  #ban-overlay { z-index: 3500; background: rgba(15, 23, 42, 0.94); }
+  #auth-overlay.visible, #ban-overlay.visible { display: flex; }
   .auth-card {
     width: 100%;
-    max-width: 340px;
+    max-width: 344px;
     background: #ffffff;
     border-radius: 22px;
     overflow: hidden;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     text-align: center;
   }
   .auth-header {
@@ -5663,6 +5701,9 @@
     font-size: 18px;
     font-weight: 900;
   }
+  .auth-header.ban-hdr {
+    background: linear-gradient(135deg, #d63031, #e17055);
+  }
   .auth-body {
     padding: 16px 18px 18px 18px;
     text-align: left;
@@ -5671,7 +5712,7 @@
     font-size: 13px;
     color: #475569;
     margin: 0 0 12px 0;
-    line-height: 1.4;
+    line-height: 1.45;
   }
   .auth-label {
     display: block;
@@ -5717,20 +5758,230 @@
     font-weight: 700;
     cursor: pointer;
   }
+  .auth-pending-box {
+    display: none;
+    text-align: center;
+    padding: 8px 4px;
+  }
+  .auth-pending-spinner {
+    width: 44px;
+    height: 44px;
+    margin: 4px auto 12px;
+    border: 4px solid #e2e8f0;
+    border-top: 4px solid #6c5ce7;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  .auth-pending-pill {
+    display: inline-block;
+    background: #eef6ff;
+    color: #0984e3;
+    border: 1.5px solid #90cdf4;
+    border-radius: 12px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+
+  /* Admin button & modal (hidden by default, shown only for isAdmin: true) */
+  #admin-menu-btn {
+    display: none;
+    position: relative;
+    background: linear-gradient(180deg, #ffeaa7, #fdcb6e);
+    border-color: #f39c12;
+  }
+  #settings-admin-btn {
+    display: none;
+    border-color: #f39c12;
+    background: #fff8e1;
+    color: #d35400;
+  }
+  #admin-window {
+    padding: 0;
+    overflow: hidden;
+    width: 360px;
+  }
+  #admin-list-body {
+    padding: 12px 14px;
+    max-height: 56dvh;
+    overflow-y: auto;
+    touch-action: pan-y;
+    background: #f8fafc;
+  }
+  .admin-card {
+    background: #ffffff;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 9px;
+    text-align: left;
+  }
+  .admin-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .admin-slot-tag {
+    background: #eef2ff;
+    color: #4f46e5;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 7px;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  .admin-btn-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .admin-btn {
+    flex: 1;
+    min-width: 70px;
+    border: none;
+    border-radius: 9px;
+    padding: 7px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+  }
+  .admin-btn:active { transform: scale(0.95); }
+  .admin-btn.approve { background: linear-gradient(180deg, #2ecc71, #27ae60); }
+  .admin-btn.reject { background: linear-gradient(180deg, #ff7675, #d63031); }
+  .admin-btn.neutral { background: #64748b; flex: 0 0 auto; min-width: 36px; }
+  .admin-btn.verify { background: linear-gradient(180deg, #3498db, #0984e3); }
+  .admin-btn.unban { background: linear-gradient(180deg, #00b894, #00a885); }
+
   body.snow-theme .auth-card {
     background: linear-gradient(180deg, #ffffff 0%, #eaf6ff 100%);
     border: 3px solid #74b9ff;
   }
+  body.snow-theme #admin-list-body { background: #eaf6ff; }
 </style>
 
 <script>
 (function () {
   var AUTH_DONE_KEY = "my_game_auth_done";
   var AUTH_HANDLE_KEY = "my_game_auth_handle";
+  var DEVICE_ID_KEY = "my_game_device_id";
+  var LOCAL_BAN_KEY = "my_game_device_banned";
+  var PENDING_SLOT_KEY = "my_game_pending_slot";
+  var PENDING_HANDLE_KEY = "my_game_pending_handle";
+  var PENDING_ID_KEY = "my_game_pending_id";
+  var PENDING_NICK_KEY = "my_game_pending_nick";
+  var MAX_PENDING_SLOTS = 20;
+
   var authMode = "register";
   var authInitialized = false;
+  var myDeviceId = "";
+  var myAccountRef = null;
+  var pendingWatchAccRef = null;
+  var pendingWatchSlotRef = null;
 
-  // Pure-JS deterministic SHA-256 (works identically on https:// and file://)
+  // Admin panel state
+  var adminTab = "requests";
+  var adminPendingMap = {};
+  var adminAccountsMap = {};
+  var adminBannedDevicesMap = {};
+  var adminBannedUsersMap = {};
+  var adminListenersActive = false;
+
+  window._myIsAdmin = false;
+  window._myVerified = false;
+  window._isBannedPlayer = false;
+
+  // === 1. PERSISTENT DEVICE ID & BAN FLAG (localStorage + IndexedDB) ===
+  function openSecDB() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) return reject(new Error("no idb"));
+      var req = indexedDB.open("my_game_security_db", 1);
+      req.onupgradeneeded = function (e) {
+        var d = e.target.result;
+        if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv");
+      };
+      req.onsuccess = function (e) { resolve(e.target.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+
+  function idbGet(key) {
+    return openSecDB().then(function (d) {
+      return new Promise(function (resolve) {
+        var tx = d.transaction("kv", "readonly");
+        var r = tx.objectStore("kv").get(key);
+        r.onsuccess = function () { resolve(r.result || null); };
+        r.onerror = function () { resolve(null); };
+      });
+    }).catch(function () { return null; });
+  }
+
+  function idbSet(key, val) {
+    return openSecDB().then(function (d) {
+      return new Promise(function (resolve) {
+        var tx = d.transaction("kv", "readwrite");
+        if (val === null) tx.objectStore("kv").delete(key);
+        else tx.objectStore("kv").put(val, key);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { resolve(false); };
+      });
+    }).catch(function () { return false; });
+  }
+
+  function initDeviceIdentity() {
+    var lsId = localStorage.getItem(DEVICE_ID_KEY);
+    var lsBan = localStorage.getItem(LOCAL_BAN_KEY) === "true";
+    return Promise.all([idbGet(DEVICE_ID_KEY), idbGet(LOCAL_BAN_KEY)]).then(function (res) {
+      var dbId = res[0];
+      var dbBan = res[1] === "true";
+      var finalId = lsId || dbId || ("dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36));
+      myDeviceId = finalId;
+      localStorage.setItem(DEVICE_ID_KEY, finalId);
+      idbSet(DEVICE_ID_KEY, finalId);
+
+      if (lsBan || dbBan) {
+        setLocalBanFlag(true);
+        showBanOverlay("\u0422\u0432\u043e\u044f \u0437\u0430\u044f\u0432\u043a\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u0430 \u0438\u043b\u0438 \u044d\u0442\u043e \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u043e \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u043e\u043c.");
+      }
+      return finalId;
+    });
+  }
+
+  function setLocalBanFlag(isBanned) {
+    window._isBannedPlayer = Boolean(isBanned);
+    if (isBanned) {
+      localStorage.setItem(LOCAL_BAN_KEY, "true");
+      idbSet(LOCAL_BAN_KEY, "true");
+    } else {
+      localStorage.removeItem(LOCAL_BAN_KEY);
+      idbSet(LOCAL_BAN_KEY, null);
+    }
+  }
+
+  function showBanOverlay(reasonText) {
+    window._isBannedPlayer = true;
+    var db = getDbSafe();
+    if (db && typeof playerId !== "undefined") {
+      db.ref("online/" + playerId).remove().catch(function () {});
+    }
+    var authOv = document.getElementById("auth-overlay");
+    if (authOv) authOv.classList.remove("visible");
+    var banOv = document.getElementById("ban-overlay");
+    var banMsg = document.getElementById("ban-reason-text");
+    if (banMsg && reasonText) banMsg.textContent = reasonText;
+    if (banOv) banOv.classList.add("visible");
+  }
+
+  function hideBanOverlay() {
+    window._isBannedPlayer = false;
+    var banOv = document.getElementById("ban-overlay");
+    if (banOv) banOv.classList.remove("visible");
+  }
+
+  // === 2. PURE-JS SHA-256 ===
   function sha256(ascii) {
     function rightRotate(value, amount) {
       return (value >>> amount) | (value << (32 - amount));
@@ -5837,43 +6088,114 @@
     return false;
   }
 
-  function injectAuthUI() {
-    if (document.getElementById("auth-overlay")) return;
-    var html = [
-      '<div id="auth-overlay">',
-      '  <div class="auth-card">',
-      '    <div class="auth-header" id="auth-header-title">&#128100; \u0414\u043e\u0431\u0440\u043e \u043f\u043e\u0436\u0430\u043b\u043e\u0432\u0430\u0442\u044c!</div>',
-      '    <div class="tabs-row" id="auth-tabs-row">',
-      '      <div class="tab active" id="auth-tab-register" onclick="AuthEngine.switchTab(\'register\')">\u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f</div>',
-      '      <div class="tab" id="auth-tab-login" onclick="AuthEngine.switchTab(\'login\')">\u0412\u0445\u043e\u0434</div>',
-      '    </div>',
-      '    <div class="auth-body">',
-      '      <p class="auth-desc" id="auth-desc-text"></p>',
-      '      <div id="auth-nick-group">',
-      '        <label class="auth-label">\u041d\u0438\u043a (\u0432\u0438\u0434\u044f\u0442 \u0434\u0440\u0443\u0433\u0438\u0435 \u0438\u0433\u0440\u043e\u043a\u0438):</label>',
-      '        <input id="auth-nick-input" class="auth-input" type="text" maxlength="18" placeholder="\u041d\u0430\u043f\u0440\u0438\u043c\u0435\u0440: MaxPro" autocomplete="off">',
-      '      </div>',
-      '      <label class="auth-label" id="auth-handle-label">\u042e\u0437\u0435\u0440\u043d\u0435\u0439\u043c (\u0431\u0435\u0437 @):</label>',
-      '      <input id="auth-handle-input" class="auth-input" type="text" maxlength="18" placeholder="\u041d\u0430\u043f\u0440\u0438\u043c\u0435\u0440: max_pro" autocomplete="username">',
-      '      <label class="auth-label">\u041f\u0430\u0440\u043e\u043b\u044c (\u043e\u0442 4 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432):</label>',
-      '      <input id="auth-pass-input" class="auth-input" type="password" maxlength="32" placeholder="\u0412\u0432\u0435\u0434\u0438 \u043f\u0430\u0440\u043e\u043b\u044c" autocomplete="current-password">',
-      '      <div id="auth-err-box" class="auth-err"></div>',
-      '      <button id="auth-submit-btn" class="action-btn" style="width:100%;padding:12px;font-size:15px;" onclick="AuthEngine.submit()">\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c</button>',
-      '      <button id="auth-offline-btn" class="auth-offline-btn" onclick="AuthEngine.skipOffline()">\u0418\u0433\u0440\u0430\u0442\u044c \u043e\u0444\u0444\u043b\u0430\u0439\u043d (\u0431\u0435\u0437 \u0441\u0435\u0442\u0438)</button>',
-      '    </div>',
-      '  </div>',
-      '</div>'
-    ].join("\n");
-    document.body.insertAdjacentHTML("beforeend", html);
+  function getDbSafe() {
+    if (window.firebase && firebase.apps && firebase.apps.length && firebase.database) {
+      return firebase.database();
+    }
+    return null;
+  }
 
-    var passInp = document.getElementById("auth-pass-input");
-    if (passInp) {
-      passInp.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          AuthEngine.submit();
-        }
-      });
+  // === 3. INJECT AUTH, BAN, AND ADMIN UI ===
+  function injectAuthAndAdminUI() {
+    if (!document.getElementById("auth-overlay")) {
+      var authHtml = [
+        '<div id="auth-overlay">',
+        '  <div class="auth-card">',
+        '    <div class="auth-header" id="auth-header-title">&#128100; \u0414\u043e\u0431\u0440\u043e \u043f\u043e\u0436\u0430\u043b\u043e\u0432\u0430\u0442\u044c!</div>',
+        '    <div class="tabs-row" id="auth-tabs-row">',
+        '      <div class="tab active" id="auth-tab-register" onclick="AuthEngine.switchTab(\'register\')">\u0417\u0430\u044f\u0432\u043a\u0430</div>',
+        '      <div class="tab" id="auth-tab-login" onclick="AuthEngine.switchTab(\'login\')">\u0412\u0445\u043e\u0434</div>',
+        '    </div>',
+        '    <div class="auth-body">',
+        '      <div id="auth-form-box">',
+        '        <p class="auth-desc" id="auth-desc-text"></p>',
+        '        <div id="auth-nick-group">',
+        '          <label class="auth-label">\u041d\u0438\u043a (\u0432\u0438\u0434\u044f\u0442 \u0434\u0440\u0443\u0433\u0438\u0435 \u0438\u0433\u0440\u043e\u043a\u0438):</label>',
+        '          <input id="auth-nick-input" class="auth-input" type="text" maxlength="18" placeholder="\u041d\u0430\u043f\u0440\u0438\u043c\u0435\u0440: MaxPro" autocomplete="off">',
+        '        </div>',
+        '        <label class="auth-label" id="auth-handle-label">\u042e\u0437\u0435\u0440\u043d\u0435\u0439\u043c (\u0431\u0435\u0437 @):</label>',
+        '        <input id="auth-handle-input" class="auth-input" type="text" maxlength="18" placeholder="\u041d\u0430\u043f\u0440\u0438\u043c\u0435\u0440: max_pro" autocomplete="username">',
+        '        <label class="auth-label">\u041f\u0430\u0440\u043e\u043b\u044c (\u043e\u0442 4 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432):</label>',
+        '        <input id="auth-pass-input" class="auth-input" type="password" maxlength="32" placeholder="\u0412\u0432\u0435\u0434\u0438 \u043f\u0430\u0440\u043e\u043b\u044c" autocomplete="current-password">',
+        '        <div id="auth-err-box" class="auth-err"></div>',
+        '        <button id="auth-submit-btn" class="action-btn" style="width:100%;padding:12px;font-size:15px;" onclick="AuthEngine.submit()">\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c</button>',
+        '        <button id="auth-offline-btn" class="auth-offline-btn" onclick="AuthEngine.skipOffline()">\u0418\u0433\u0440\u0430\u0442\u044c \u043e\u0444\u0444\u043b\u0430\u0439\u043d (\u0431\u0435\u0437 \u0441\u0435\u0442\u0438)</button>',
+        '      </div>',
+        '      <div id="auth-pending-box" class="auth-pending-box">',
+        '        <div class="auth-pending-spinner"></div>',
+        '        <div class="auth-pending-pill" id="auth-pending-pill">\u0421\u043b\u043e\u0442 #1 \u2022 @user</div>',
+        '        <p class="auth-desc" style="text-align:center;">\u0422\u0432\u043e\u044f \u0437\u0430\u044f\u0432\u043a\u0430 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0430 \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u0443. \u041a\u0430\u043a \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0451 \u043f\u0440\u0438\u043c\u0443\u0442, \u0438\u0433\u0440\u0430 \u043e\u0442\u043a\u0440\u043e\u0435\u0442\u0441\u044f \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438!</p>',
+        '        <button class="action-btn" style="width:100%;background:#3498db;margin-bottom:8px;padding:10px;" onclick="AuthEngine.switchTab(\'login\')">\u0412\u043e\u0439\u0442\u0438 \u0432 \u0434\u0440\u0443\u0433\u043e\u0439 \u0430\u043a\u043a\u0430\u0443\u043d\u0442</button>',
+        '      </div>',
+        '    </div>',
+        '  </div>',
+        '</div>',
+        '<div id="ban-overlay">',
+        '  <div class="auth-card">',
+        '    <div class="auth-header ban-hdr">&#128683; \u0414\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d</div>',
+        '    <div class="auth-body" style="text-align:center;">',
+        '      <div style="font-size:44px;margin:6px 0 10px;">&#9940;</div>',
+        '      <p class="auth-desc" id="ban-reason-text" style="text-align:center;font-weight:700;color:#1e293b;">\u0422\u0432\u043e\u044f \u0437\u0430\u044f\u0432\u043a\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u0430 \u0438\u043b\u0438 \u0430\u043a\u043a\u0430\u0443\u043d\u0442 \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u043e\u043c.</p>',
+        '    </div>',
+        '  </div>',
+        '</div>'
+      ].join("\n");
+      document.body.insertAdjacentHTML("beforeend", authHtml);
+
+      var passInp = document.getElementById("auth-pass-input");
+      if (passInp) {
+        passInp.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            AuthEngine.submit();
+          }
+        });
+      }
+    }
+
+    // Hidden Admin button in #right-menu
+    var rightMenu = document.getElementById("right-menu");
+    if (rightMenu && !document.getElementById("admin-menu-btn")) {
+      var aBtn = document.createElement("button");
+      aBtn.id = "admin-menu-btn";
+      aBtn.className = "square-btn";
+      aBtn.title = "\u0410\u0434\u043c\u0438\u043d-\u043f\u0430\u043d\u0435\u043b\u044c";
+      aBtn.setAttribute("onclick", "AdminEngine.open()");
+      aBtn.innerHTML = '&#128081;<span class="online-notif-dot" id="admin-req-badge"></span>';
+      rightMenu.insertBefore(aBtn, rightMenu.firstChild);
+    }
+
+    // Hidden Admin button in Settings
+    var setMain = document.getElementById("settings-main");
+    if (setMain && !document.getElementById("settings-admin-btn")) {
+      var sBtn = document.createElement("div");
+      sBtn.id = "settings-admin-btn";
+      sBtn.className = "settings-btn";
+      sBtn.setAttribute("onclick", "AdminEngine.open()");
+      sBtn.textContent = "\ud83d\udc51 \u0410\u0434\u043c\u0438\u043d-\u043f\u0430\u043d\u0435\u043b\u044c";
+      var h2 = setMain.querySelector("h2");
+      if (h2) h2.insertAdjacentElement("afterend", sBtn);
+    }
+
+    // Admin Modal Window
+    var uiLayer = document.getElementById("ui-layer");
+    if (uiLayer && !document.getElementById("admin-window")) {
+      var adminModalHtml = [
+        '<div id="admin-window" class="modal-window common-window">',
+        '  <div class="banner-header" style="padding:14px 18px;background:linear-gradient(135deg,#f39c12,#e67e22);color:#fff;margin-bottom:0;">',
+        '    <span>&#128081; \u0410\u0434\u043c\u0438\u043d-\u043f\u0430\u043d\u0435\u043b\u044c</span>',
+        '    <button style="background:none;border:none;font-size:22px;cursor:pointer;color:#fff;" onclick="closeModal(\'admin-window\')">&#10006;</button>',
+        '  </div>',
+        '  <div id="admin-queue-bar" class="timer-display-bar">\u041e\u0447\u0435\u0440\u0435\u0434\u044c \u0437\u0430\u044f\u0432\u043e\u043a: 0 / 20</div>',
+        '  <div class="tabs-row">',
+        '    <div class="tab active" id="admin-tab-requests" onclick="AdminEngine.switchTab(\'requests\')">\u0417\u0430\u044f\u0432\u043a\u0438</div>',
+        '    <div class="tab" id="admin-tab-players" onclick="AdminEngine.switchTab(\'players\')">\u0418\u0433\u0440\u043e\u043a\u0438</div>',
+        '    <div class="tab" id="admin-tab-bans" onclick="AdminEngine.switchTab(\'bans\')">\u0411\u0430\u043d\u044b</div>',
+        '  </div>',
+        '  <div id="admin-list-body"></div>',
+        '</div>'
+      ].join("\n");
+      uiLayer.insertAdjacentHTML("beforeend", adminModalHtml);
     }
   }
 
@@ -5889,19 +6211,23 @@
     }
   }
 
-  function getDbSafe() {
-    if (window.firebase && firebase.apps && firebase.apps.length && firebase.database) {
-      return firebase.database();
-    }
-    return null;
+  function clearPendingLocal() {
+    localStorage.removeItem(PENDING_SLOT_KEY);
+    localStorage.removeItem(PENDING_HANDLE_KEY);
+    localStorage.removeItem(PENDING_ID_KEY);
+    localStorage.removeItem(PENDING_NICK_KEY);
+    if (pendingWatchAccRef) { pendingWatchAccRef.off(); pendingWatchAccRef = null; }
+    if (pendingWatchSlotRef) { pendingWatchSlotRef.off(); pendingWatchSlotRef = null; }
   }
 
   function applyLoadedAccountData(data, loginHandle) {
     var savedOta = localStorage.getItem(GameOTA.STORAGE_KEY);
     var savedGfx = localStorage.getItem("my_game_gfx_quality");
+    var savedDev = myDeviceId || localStorage.getItem(DEVICE_ID_KEY);
     localStorage.clear();
     if (savedOta) localStorage.setItem(GameOTA.STORAGE_KEY, savedOta);
     if (savedGfx) localStorage.setItem("my_game_gfx_quality", savedGfx);
+    if (savedDev) localStorage.setItem(DEVICE_ID_KEY, savedDev);
     localStorage.setItem("my_game_update_v120_release", "true");
     localStorage.setItem(AUTH_DONE_KEY, "true");
     localStorage.setItem(AUTH_HANDLE_KEY, loginHandle);
@@ -5951,6 +6277,7 @@
   }
 
   function syncAccountSaveToCloud() {
+    if (window._isBannedPlayer) return;
     if (localStorage.getItem(AUTH_DONE_KEY) !== "true") return;
     var hdl = localStorage.getItem(AUTH_HANDLE_KEY) || handle;
     var key = sanitizeAuthKey(hdl);
@@ -5958,6 +6285,20 @@
     if (!db || !key || typeof buildSaveObject !== "function") return;
     db.ref("accounts/" + key + "/saveData").set(buildSaveObject()).catch(function () {});
   }
+
+  function updateOwnVerifiedBadgeUI() {
+    var suffix = (window._myVerified || window._myIsAdmin) ? " \u2705" : "";
+    document.querySelectorAll(".my-display-name-text").forEach(function (el) {
+      el.textContent = (displayName || "\u0418\u0433\u0440\u043e\u043a") + suffix;
+    });
+  }
+
+  // Wrap updateUsernameUI so our checkmark always stays visible in Profile
+  var prevUpdateUserUI = window.updateUsernameUI;
+  window.updateUsernameUI = function () {
+    if (typeof prevUpdateUserUI === "function") prevUpdateUserUI();
+    updateOwnVerifiedBadgeUI();
+  };
 
   function renderAuthMode() {
     var hdr = document.getElementById("auth-header-title");
@@ -5968,8 +6309,26 @@
     var btn = document.getElementById("auth-submit-btn");
     var tReg = document.getElementById("auth-tab-register");
     var tLog = document.getElementById("auth-tab-login");
+    var formBox = document.getElementById("auth-form-box");
+    var pendBox = document.getElementById("auth-pending-box");
+    var pendPill = document.getElementById("auth-pending-pill");
 
     showAuthError("");
+
+    if (authMode === "pending") {
+      if (hdr) hdr.innerHTML = "&#9203; \u0417\u0430\u044f\u0432\u043a\u0430 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0430";
+      if (tabs) tabs.style.display = "none";
+      if (formBox) formBox.style.display = "none";
+      if (pendBox) pendBox.style.display = "block";
+      var pSlot = localStorage.getItem(PENDING_SLOT_KEY) || "?";
+      var pHdl = localStorage.getItem(PENDING_HANDLE_KEY) || "";
+      if (pendPill) pendPill.textContent = "\u0421\u043b\u043e\u0442 #" + pSlot + " \u2022 @" + pHdl;
+      watchMyPendingApplication();
+      return;
+    }
+
+    if (formBox) formBox.style.display = "block";
+    if (pendBox) pendBox.style.display = "none";
 
     if (authMode === "migrate") {
       if (hdr) hdr.innerHTML = "&#128274; \u0417\u0430\u0449\u0438\u0442\u0430 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430";
@@ -5981,14 +6340,14 @@
       var hInp = document.getElementById("auth-handle-input");
       if (hInp) hInp.value = (handle && handle !== "username") ? handle : "";
     } else if (authMode === "register") {
-      if (hdr) hdr.innerHTML = "&#128100; \u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f";
+      if (hdr) hdr.innerHTML = "&#128221; \u0417\u0430\u044f\u0432\u043a\u0430 \u043d\u0430 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044e";
       if (tabs) tabs.style.display = "flex";
       if (tReg) tReg.className = "tab active";
       if (tLog) tLog.className = "tab";
       if (nickGroup) nickGroup.style.display = "block";
-      if (desc) desc.textContent = "\u0421\u043e\u0437\u0434\u0430\u0439 \u0430\u043a\u043a\u0430\u0443\u043d\u0442, \u0447\u0442\u043e\u0431\u044b \u0438\u0433\u0440\u0430\u0442\u044c \u043e\u043d\u043b\u0430\u0439\u043d \u0438 \u043d\u0435 \u043f\u043e\u0442\u0435\u0440\u044f\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441.";
+      if (desc) desc.textContent = "\u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f \u0432 \u0438\u0433\u0440\u0435 \u043f\u043e \u0437\u0430\u044f\u0432\u043a\u0430\u043c. \u0417\u0430\u043f\u043e\u043b\u043d\u0438 \u043f\u043e\u043b\u044f \u0438 \u0434\u043e\u0436\u0434\u0438\u0441\u044c \u043e\u0434\u043e\u0431\u0440\u0435\u043d\u0438\u044f \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u0430.";
       if (hdlLabel) hdlLabel.textContent = "\u042e\u0437\u0435\u0440\u043d\u0435\u0439\u043c (\u0431\u0435\u0437 @, \u0434\u043b\u044f \u0432\u0445\u043e\u0434\u0430):";
-      if (btn) btn.textContent = "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0430\u043a\u043a\u0430\u0443\u043d\u0442";
+      if (btn) btn.textContent = "\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0443";
     } else {
       if (hdr) hdr.innerHTML = "&#128273; \u0412\u0445\u043e\u0434 \u0432 \u0430\u043a\u043a\u0430\u0443\u043d\u0442";
       if (tabs) tabs.style.display = "flex";
@@ -6001,22 +6360,553 @@
     }
   }
 
+  function watchMyPendingApplication() {
+    var db = getDbSafe();
+    if (!db) return;
+    var pSlot = localStorage.getItem(PENDING_SLOT_KEY);
+    var pHdl = localStorage.getItem(PENDING_HANDLE_KEY);
+    var pId = localStorage.getItem(PENDING_ID_KEY);
+    if (!pSlot || !pHdl) return;
+    var key = sanitizeAuthKey(pHdl);
+
+    if (pendingWatchAccRef) pendingWatchAccRef.off();
+    pendingWatchAccRef = db.ref("accounts/" + key);
+    pendingWatchAccRef.on("value", function (snap) {
+      var acc = snap.val();
+      if (acc && String(acc.id) === String(pId)) {
+        clearPendingLocal();
+        var saveObj = acc.saveData || {
+          id: acc.id,
+          names: { display: acc.displayName || acc.handle, handle: acc.handle || pHdl }
+        };
+        applyLoadedAccountData(saveObj, acc.handle || pHdl);
+        location.reload();
+      }
+    });
+
+    if (pendingWatchSlotRef) pendingWatchSlotRef.off();
+    pendingWatchSlotRef = db.ref("pendingAccounts/" + pSlot);
+    pendingWatchSlotRef.on("value", function (snap) {
+      if (!snap.exists() && localStorage.getItem(AUTH_DONE_KEY) !== "true") {
+        // Give a short moment to check if approved or banned
+        setTimeout(function () {
+          if (localStorage.getItem(AUTH_DONE_KEY) === "true" || window._isBannedPlayer) return;
+          db.ref("accounts/" + key).once("value").then(function (accSnap) {
+            if (accSnap.exists() && String(accSnap.val().id) === String(pId)) return;
+            db.ref("bannedDevices/" + myDeviceId).once("value").then(function (bSnap) {
+              if (bSnap.exists()) {
+                clearPendingLocal();
+                setLocalBanFlag(true);
+                showBanOverlay("\u0422\u0432\u043e\u044f \u0437\u0430\u044f\u0432\u043a\u0430 \u0431\u044b\u043b\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u0430 \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u043e\u043c.");
+              } else {
+                clearPendingLocal();
+                authMode = "register";
+                renderAuthMode();
+                showAuthError("\u0417\u0430\u044f\u0432\u043a\u0430 \u0431\u044b\u043b\u0430 \u0441\u043d\u044f\u0442\u0430 \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u043e\u043c. \u041c\u043e\u0436\u0435\u0448\u044c \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u043d\u043e\u0432\u0443\u044e.");
+              }
+            });
+          });
+        }, 600);
+      }
+    });
+  }
+
   function openAuthOverlayIfNeeded() {
+    if (window._isBannedPlayer) return;
     if (localStorage.getItem(AUTH_DONE_KEY) === "true") return;
     var ov = document.getElementById("auth-overlay");
     if (!ov) return;
 
-    authMode = hasExistingProgress() ? "migrate" : "register";
+    if (localStorage.getItem(PENDING_SLOT_KEY) && localStorage.getItem(PENDING_HANDLE_KEY)) {
+      authMode = "pending";
+    } else {
+      authMode = hasExistingProgress() ? "migrate" : "register";
+    }
     renderAuthMode();
     ov.classList.add("visible");
 
-    // Show offline skip button only if Firebase is not connected after 4 seconds
     setTimeout(function () {
       var offBtn = document.getElementById("auth-offline-btn");
-      if (offBtn && !getDbSafe()) offBtn.style.display = "block";
-    }, 4000);
+      if (offBtn && !getDbSafe() && authMode !== "pending") offBtn.style.display = "block";
+    }, 4500);
   }
 
+  // === 4. LIVE FIREBASE WATCHERS (BAN + ADMIN STATUS + PENDING) ===
+  function startSecurityAndRoleWatchers() {
+    var db = getDbSafe();
+    if (!db) {
+      setTimeout(startSecurityAndRoleWatchers, 500);
+      return;
+    }
+
+    // Re-attach pending watcher if waiting
+    if (authMode === "pending" && localStorage.getItem(PENDING_SLOT_KEY)) {
+      watchMyPendingApplication();
+    }
+
+    // Watch device ban & user ban
+    var devBanned = false;
+    var usrBanned = false;
+    function evalBanState() {
+      if (devBanned || usrBanned) {
+        clearPendingLocal();
+        setLocalBanFlag(true);
+        showBanOverlay("\u0422\u0432\u043e\u044f \u0437\u0430\u044f\u0432\u043a\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u0430 \u0438\u043b\u0438 \u0430\u043a\u043a\u0430\u0443\u043d\u0442 \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u043e\u043c.");
+      } else {
+        if (window._isBannedPlayer) {
+          setLocalBanFlag(false);
+          hideBanOverlay();
+          openAuthOverlayIfNeeded();
+        }
+      }
+    }
+
+    if (myDeviceId) {
+      db.ref("bannedDevices/" + myDeviceId).on("value", function (snap) {
+        devBanned = snap.exists() && snap.val() !== false;
+        evalBanState();
+      });
+    }
+    if (typeof playerId !== "undefined" && playerId) {
+      db.ref("bannedUsers/" + playerId).on("value", function (snap) {
+        usrBanned = snap.exists() && snap.val() !== false;
+        evalBanState();
+      });
+    }
+
+    // Watch my account for isAdmin and verified flags
+    if (localStorage.getItem(AUTH_DONE_KEY) === "true") {
+      var myHdl = localStorage.getItem(AUTH_HANDLE_KEY) || handle;
+      var myKey = sanitizeAuthKey(myHdl);
+      if (myKey) {
+        if (myAccountRef) myAccountRef.off();
+        myAccountRef = db.ref("accounts/" + myKey);
+        myAccountRef.on("value", function (snap) {
+          var acc = snap.val();
+          if (!acc) return;
+          var isAdm = acc.isAdmin === true;
+          var isVer = acc.verified === true || isAdm;
+          window._myIsAdmin = isAdm;
+          window._myVerified = isVer;
+          updateOwnVerifiedBadgeUI();
+
+          // Keep deviceId linked for moderation
+          if (myDeviceId && acc.deviceId !== myDeviceId) {
+            db.ref("accounts/" + myKey + "/deviceId").set(myDeviceId).catch(function () {});
+          }
+
+          var mBtn = document.getElementById("admin-menu-btn");
+          var sBtn = document.getElementById("settings-admin-btn");
+          if (isAdm) {
+            if (mBtn) mBtn.style.display = "flex";
+            if (sBtn) sBtn.style.display = "block";
+            startAdminListeners(db);
+          } else {
+            if (mBtn) mBtn.style.display = "none";
+            if (sBtn) sBtn.style.display = "none";
+            var aWin = document.getElementById("admin-window");
+            if (aWin && aWin.style.display === "block") closeModal("admin-window");
+          }
+        });
+      }
+    }
+  }
+
+  // === 5. ADMIN PANEL LOGIC (ONLY RUNS FOR isAdmin: true) ===
+  function startAdminListeners(db) {
+    if (adminListenersActive) return;
+    adminListenersActive = true;
+
+    db.ref("pendingAccounts").on("value", function (snap) {
+      adminPendingMap = snap.val() || {};
+      updateAdminBadges();
+      renderAdminPanel();
+    });
+
+    db.ref("accounts").on("value", function (snap) {
+      adminAccountsMap = snap.val() || {};
+      renderAdminPanel();
+    });
+
+    db.ref("bannedDevices").on("value", function (snap) {
+      adminBannedDevicesMap = snap.val() || {};
+      renderAdminPanel();
+    });
+
+    db.ref("bannedUsers").on("value", function (snap) {
+      adminBannedUsersMap = snap.val() || {};
+      renderAdminPanel();
+    });
+  }
+
+  function countValidSlots() {
+    var cnt = 0;
+    for (var s = 1; s <= MAX_PENDING_SLOTS; s++) {
+      if (adminPendingMap[String(s)]) cnt++;
+    }
+    return cnt;
+  }
+
+  function updateAdminBadges() {
+    var cnt = countValidSlots();
+    var badge = document.getElementById("admin-req-badge");
+    if (badge) {
+      badge.style.display = cnt > 0 ? "flex" : "none";
+      badge.textContent = cnt > 9 ? "9+" : String(cnt);
+    }
+    var bar = document.getElementById("admin-queue-bar");
+    if (bar) bar.textContent = "\u041e\u0447\u0435\u0440\u0435\u0434\u044c \u0437\u0430\u044f\u0432\u043e\u043a: " + cnt + " / " + MAX_PENDING_SLOTS;
+    var tabR = document.getElementById("admin-tab-requests");
+    if (tabR) tabR.textContent = "\u0417\u0430\u044f\u0432\u043a\u0438 (" + cnt + ")";
+  }
+
+  function fmtDateShort(ts) {
+    if (!ts) return "";
+    var d = new Date(ts);
+    return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + " " +
+      String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  function renderAdminPanel() {
+    var win = document.getElementById("admin-window");
+    var body = document.getElementById("admin-list-body");
+    if (!body) return;
+
+    var tReq = document.getElementById("admin-tab-requests");
+    var tPly = document.getElementById("admin-tab-players");
+    var tBan = document.getElementById("admin-tab-bans");
+    if (tReq) tReq.className = adminTab === "requests" ? "tab active" : "tab";
+    if (tPly) tPly.className = adminTab === "players" ? "tab active" : "tab";
+    if (tBan) tBan.className = adminTab === "bans" ? "tab active" : "tab";
+
+    if (!win || win.style.display !== "block") return;
+    body.innerHTML = "";
+
+    if (adminTab === "requests") {
+      var found = 0;
+      for (var s = 1; s <= MAX_PENDING_SLOTS; s++) {
+        var req = adminPendingMap[String(s)];
+        if (!req) continue;
+        found++;
+
+        var card = document.createElement("div");
+        card.className = "admin-card";
+
+        var top = document.createElement("div");
+        top.className = "admin-card-top";
+        var left = document.createElement("div");
+        var nLine = document.createElement("div");
+        nLine.style.cssText = "font-weight:900;font-size:14px;color:#1e293b;";
+        nLine.textContent = req.displayName || "\u0418\u0433\u0440\u043e\u043a";
+        var hLine = document.createElement("div");
+        hLine.style.cssText = "font-size:12px;color:#64748b;";
+        hLine.textContent = "@" + (req.handle || "") + " \u2022 ID " + (req.id || "") + (req.createdAt ? (" \u2022 " + fmtDateShort(req.createdAt)) : "");
+        left.appendChild(nLine);
+        left.appendChild(hLine);
+
+        var tag = document.createElement("span");
+        tag.className = "admin-slot-tag";
+        tag.textContent = "#" + s;
+
+        top.appendChild(left);
+        top.appendChild(tag);
+
+        var row = document.createElement("div");
+        row.className = "admin-btn-row";
+
+        var bOk = document.createElement("button");
+        bOk.className = "admin-btn approve";
+        bOk.textContent = "\u041f\u0440\u0438\u043d\u044f\u0442\u044c \u2705";
+        bOk.setAttribute("onclick", "AdminEngine.approveSlot(" + s + ")");
+
+        var bNo = document.createElement("button");
+        bNo.className = "admin-btn reject";
+        bNo.textContent = "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c + \u0411\u0430\u043d";
+        bNo.setAttribute("onclick", "AdminEngine.rejectSlot(" + s + ", true)");
+
+        var bDel = document.createElement("button");
+        bDel.className = "admin-btn neutral";
+        bDel.title = "\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0431\u0435\u0437 \u0431\u0430\u043d\u0430";
+        bDel.innerHTML = "&#128465;";
+        bDel.setAttribute("onclick", "AdminEngine.rejectSlot(" + s + ", false)");
+
+        row.appendChild(bOk);
+        row.appendChild(bNo);
+        row.appendChild(bDel);
+        card.appendChild(top);
+        card.appendChild(row);
+        body.appendChild(card);
+      }
+
+      if (found === 0) {
+        body.innerHTML = '<div style="padding:26px 10px;color:#64748b;font-size:13px;">\u041d\u043e\u0432\u044b\u0445 \u0437\u0430\u044f\u0432\u043e\u043a \u043f\u043e\u043a\u0430 \u043d\u0435\u0442. \u0421\u0432\u043e\u0431\u043e\u0434\u043d\u043e 20 / 20 \u0441\u043b\u043e\u0442\u043e\u0432.</div>';
+      }
+      return;
+    }
+
+    if (adminTab === "players") {
+      var keys = Object.keys(adminAccountsMap);
+      if (keys.length === 0) {
+        body.innerHTML = '<div style="padding:24px;color:#64748b;font-size:13px;">\u041d\u0435\u0442 \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0445 \u0438\u0433\u0440\u043e\u043a\u043e\u0432.</div>';
+        return;
+      }
+      for (var i = 0; i < keys.length; i++) {
+        var ak = keys[i];
+        var acc = adminAccountsMap[ak];
+        if (!acc) continue;
+        var isAdm = acc.isAdmin === true;
+        var isVer = acc.verified === true;
+
+        var pCard = document.createElement("div");
+        pCard.className = "admin-card";
+        var pTop = document.createElement("div");
+        pTop.className = "admin-card-top";
+        var pLeft = document.createElement("div");
+        var pn = document.createElement("div");
+        pn.style.cssText = "font-weight:900;font-size:14px;color:#1e293b;";
+        pn.textContent = (acc.displayName || ak) + (isVer || isAdm ? " \u2705" : "") + (isAdm ? " \ud83d\udc51" : "");
+        var ph = document.createElement("div");
+        ph.style.cssText = "font-size:12px;color:#64748b;";
+        ph.textContent = "@" + (acc.handle || ak) + " \u2022 ID " + (acc.id || "");
+        pLeft.appendChild(pn);
+        pLeft.appendChild(ph);
+        pTop.appendChild(pLeft);
+
+        var pRow = document.createElement("div");
+        pRow.className = "admin-btn-row";
+
+        var bVer = document.createElement("button");
+        bVer.className = "admin-btn verify";
+        bVer.textContent = isVer ? "\u0423\u0431\u0440\u0430\u0442\u044c \u2705" : "\u0412\u044b\u0434\u0430\u0442\u044c \u2705";
+        bVer.setAttribute("onclick", "AdminEngine.toggleVerify('" + ak.replace(/'/g, "") + "')");
+        pRow.appendChild(bVer);
+
+        if (!isAdm) {
+          var bBan = document.createElement("button");
+          bBan.className = "admin-btn reject";
+          bBan.textContent = "\ud83d\udeab \u0411\u0430\u043d + \u0423\u0434\u0430\u043b\u0438\u0442\u044c";
+          bBan.setAttribute("onclick", "AdminEngine.banAccount('" + ak.replace(/'/g, "") + "')");
+          pRow.appendChild(bBan);
+        }
+
+        pCard.appendChild(pTop);
+        pCard.appendChild(pRow);
+        body.appendChild(pCard);
+      }
+      return;
+    }
+
+    // Bans tab
+    var devKeys = Object.keys(adminBannedDevicesMap);
+    var usrKeys = Object.keys(adminBannedUsersMap);
+    if (devKeys.length === 0 && usrKeys.length === 0) {
+      body.innerHTML = '<div style="padding:26px;color:#64748b;font-size:13px;">\u0421\u043f\u0438\u0441\u043e\u043a \u0431\u0430\u043d\u043e\u0432 \u043f\u0443\u0441\u0442.</div>';
+      return;
+    }
+    for (var d = 0; d < devKeys.length; d++) {
+      var dk = devKeys[d];
+      var dv = adminBannedDevicesMap[dk];
+      if (!dv) continue;
+      var bc = document.createElement("div");
+      bc.className = "admin-card";
+      var bt = document.createElement("div");
+      bt.className = "admin-card-top";
+      var bl = document.createElement("div");
+      var bn = document.createElement("div");
+      bn.style.cssText = "font-weight:900;font-size:13px;color:#d63031;";
+      bn.textContent = "\ud83d\udcf1 " + (dv.name || "\u0423\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u043e") + (dv.handle ? (" (@" + dv.handle + ")") : "");
+      var bs = document.createElement("div");
+      bs.style.cssText = "font-size:11px;color:#64748b;";
+      bs.textContent = dk + (dv.ts ? (" \u2022 " + fmtDateShort(dv.ts)) : "");
+      bl.appendChild(bn);
+      bl.appendChild(bs);
+      bt.appendChild(bl);
+
+      var bUn = document.createElement("button");
+      bUn.className = "admin-btn unban";
+      bUn.style.width = "100%";
+      bUn.textContent = "\u0420\u0430\u0437\u0431\u0430\u043d\u0438\u0442\u044c";
+      bUn.setAttribute("onclick", "AdminEngine.unbanEntry('bannedDevices', '" + dk.replace(/'/g, "") + "')");
+      bc.appendChild(bt);
+      bc.appendChild(bUn);
+      body.appendChild(bc);
+    }
+    for (var u = 0; u < usrKeys.length; u++) {
+      var uk = usrKeys[u];
+      var uv = adminBannedUsersMap[uk];
+      if (!uv) continue;
+      var uc = document.createElement("div");
+      uc.className = "admin-card";
+      var ut = document.createElement("div");
+      ut.className = "admin-card-top";
+      var ul = document.createElement("div");
+      var un = document.createElement("div");
+      un.style.cssText = "font-weight:900;font-size:13px;color:#d63031;";
+      un.textContent = "\ud83d\udc64 ID " + uk + (uv.handle ? (" (@" + uv.handle + ")") : "");
+      ul.appendChild(un);
+      ut.appendChild(ul);
+
+      var uUn = document.createElement("button");
+      uUn.className = "admin-btn unban";
+      uUn.style.width = "100%";
+      uUn.textContent = "\u0420\u0430\u0437\u0431\u0430\u043d\u0438\u0442\u044c ID";
+      uUn.setAttribute("onclick", "AdminEngine.unbanEntry('bannedUsers', '" + uk.replace(/'/g, "") + "')");
+      uc.appendChild(ut);
+      uc.appendChild(uUn);
+      body.appendChild(uc);
+    }
+  }
+
+  window.AdminEngine = {
+    open: function () {
+      if (!window._myIsAdmin) return;
+      openModal("admin-window");
+      updateAdminBadges();
+      renderAdminPanel();
+    },
+
+    switchTab: function (tab) {
+      adminTab = tab;
+      renderAdminPanel();
+    },
+
+    approveSlot: function (slotNum) {
+      if (!window._myIsAdmin) return;
+      var db = getDbSafe();
+      var req = adminPendingMap[String(slotNum)];
+      if (!db || !req) return;
+      var hKey = sanitizeAuthKey(req.handleKey || req.handle);
+      var nKey = sanitizeAuthKey(req.displayName);
+      if (!hKey) return;
+
+      var saveObj = {
+        id: String(req.id),
+        coins: 0,
+        names: { display: req.displayName || req.handle, handle: req.handle }
+      };
+
+      var updates = {};
+      updates["accounts/" + hKey] = {
+        id: String(req.id),
+        handle: req.handle,
+        displayName: req.displayName || req.handle,
+        passHash: req.passHash,
+        deviceId: req.deviceId || "",
+        saveData: saveObj,
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+      };
+      updates["handles/" + hKey] = {
+        id: String(req.id),
+        value: req.handle,
+        ts: firebase.database.ServerValue.TIMESTAMP
+      };
+      if (nKey && nKey.length >= 2) {
+        updates["nicknames/" + nKey] = {
+          id: String(req.id),
+          value: req.displayName,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        };
+      }
+      updates["users/" + req.id] = {
+        id: String(req.id),
+        name: req.displayName || req.handle,
+        nameLower: String(req.displayName || req.handle).toLowerCase(),
+        handle: req.handle,
+        handleLower: String(req.handle).toLowerCase(),
+        rope: "basic",
+        ts: firebase.database.ServerValue.TIMESTAMP
+      };
+      updates["pendingAccounts/" + slotNum] = null;
+
+      db.ref().update(updates).catch(function () {
+        alert("\u041e\u0448\u0438\u0431\u043a\u0430 \u043e\u0434\u043e\u0431\u0440\u0435\u043d\u0438\u044f \u0437\u0430\u044f\u0432\u043a\u0438. \u041f\u0440\u043e\u0432\u0435\u0440\u044c \u043f\u0440\u0430\u0432\u0438\u043b\u0430 Firebase.");
+      });
+    },
+
+    rejectSlot: function (slotNum, withBan) {
+      if (!window._myIsAdmin) return;
+      var db = getDbSafe();
+      var req = adminPendingMap[String(slotNum)];
+      if (!db || !req) return;
+      if (withBan && !confirm("\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0443 @" + req.handle + " \u0438 \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u044d\u0442\u043e \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u043e?")) return;
+
+      var updates = {};
+      updates["pendingAccounts/" + slotNum] = null;
+      if (withBan) {
+        if (req.deviceId) {
+          updates["bannedDevices/" + req.deviceId] = {
+            name: req.displayName || "",
+            handle: req.handle || "",
+            reason: "rejected",
+            ts: firebase.database.ServerValue.TIMESTAMP
+          };
+        }
+        if (req.id) {
+          updates["bannedUsers/" + req.id] = {
+            handle: req.handle || "",
+            ts: firebase.database.ServerValue.TIMESTAMP
+          };
+        }
+      }
+      db.ref().update(updates).catch(function () {
+        alert("\u041e\u0448\u0438\u0431\u043a\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u0438\u044f \u0437\u0430\u044f\u0432\u043a\u0438.");
+      });
+    },
+
+    toggleVerify: function (accKey) {
+      if (!window._myIsAdmin) return;
+      var db = getDbSafe();
+      var acc = adminAccountsMap[accKey];
+      if (!db || !acc) return;
+      var nextVal = !(acc.verified === true);
+      var updates = {};
+      updates["accounts/" + accKey + "/verified"] = nextVal;
+      if (acc.id) updates["users/" + acc.id + "/verified"] = nextVal;
+      db.ref().update(updates);
+    },
+
+    banAccount: function (accKey) {
+      if (!window._myIsAdmin) return;
+      var db = getDbSafe();
+      var acc = adminAccountsMap[accKey];
+      if (!db || !acc || acc.isAdmin === true) return;
+      if (!confirm("\u0417\u0430\u0431\u0430\u043d\u0438\u0442\u044c \u0438 \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0430\u043a\u043a\u0430\u0443\u043d\u0442 @" + (acc.handle || accKey) + "?")) return;
+
+      var updates = {};
+      updates["accounts/" + accKey] = null;
+      updates["handles/" + accKey] = null;
+      if (acc.displayName) {
+        var nk = sanitizeAuthKey(acc.displayName);
+        if (nk) updates["nicknames/" + nk] = null;
+      }
+      if (acc.id) {
+        updates["users/" + acc.id] = null;
+        updates["online/" + acc.id] = null;
+        updates["bannedUsers/" + acc.id] = {
+          handle: acc.handle || accKey,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        };
+      }
+      if (acc.deviceId) {
+        updates["bannedDevices/" + acc.deviceId] = {
+          name: acc.displayName || "",
+          handle: acc.handle || accKey,
+          reason: "banned",
+          ts: firebase.database.ServerValue.TIMESTAMP
+        };
+      }
+      db.ref().update(updates);
+    },
+
+    unbanEntry: function (branch, key) {
+      if (!window._myIsAdmin) return;
+      var db = getDbSafe();
+      if (!db) return;
+      db.ref(branch + "/" + key).remove();
+    }
+  };
+
+  // === 6. AUTH ACTIONS (APPLICATION / LOGIN / MIGRATE) ===
   window.AuthEngine = {
     switchTab: function (tab) {
       authMode = (tab === "login") ? "login" : "register";
@@ -6030,6 +6920,11 @@
 
     submit: function () {
       showAuthError("");
+      if (window._isBannedPlayer) {
+        showBanOverlay("\u042d\u0442\u043e \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u043e \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u043e\u043c.");
+        return;
+      }
+
       var db = getDbSafe();
       if (!db) {
         showAuthError("\u041d\u0435\u0442 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443. \u041f\u0440\u043e\u0432\u0435\u0440\u044c \u0438\u043d\u0442\u0435\u0440\u043d\u0435\u0442 \u0438\u043b\u0438 VPN.");
@@ -6059,6 +6954,7 @@
       var passHash = hashPassword(pass);
       if (btn) btn.disabled = true;
 
+      // 1) LOGIN
       if (authMode === "login") {
         db.ref("accounts/" + key).once("value").then(function (snap) {
           var acc = snap.val();
@@ -6072,12 +6968,21 @@
             if (btn) btn.disabled = false;
             return;
           }
-          var saveObj = acc.saveData || {
-            id: acc.id,
-            names: { display: acc.displayName || acc.handle, handle: acc.handle || rawHdl }
-          };
-          applyLoadedAccountData(saveObj, acc.handle || rawHdl);
-          location.reload();
+          return db.ref("bannedUsers/" + acc.id).once("value").then(function (bSnap) {
+            if (bSnap.exists()) {
+              setLocalBanFlag(true);
+              showBanOverlay("\u042d\u0442\u043e\u0442 \u0430\u043a\u043a\u0430\u0443\u043d\u0442 \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u043e\u043c.");
+              if (btn) btn.disabled = false;
+              return;
+            }
+            clearPendingLocal();
+            var saveObj = acc.saveData || {
+              id: acc.id,
+              names: { display: acc.displayName || acc.handle, handle: acc.handle || rawHdl }
+            };
+            applyLoadedAccountData(saveObj, acc.handle || rawHdl);
+            location.reload();
+          });
         }).catch(function () {
           showAuthError("\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c.");
           if (btn) btn.disabled = false;
@@ -6085,8 +6990,7 @@
         return;
       }
 
-      // Register or Migrate
-      var finalNick = displayName || "\u0418\u0433\u0440\u043e\u043a";
+      // 2) NEW PLAYER REGISTRATION -> SUBMIT APPLICATION INTO SLOTS 1..20
       if (authMode === "register") {
         var rawNick = (nickInp ? nickInp.value : "").trim().slice(0, 18);
         if (rawNick.length < 2) {
@@ -6094,9 +6998,90 @@
           if (btn) btn.disabled = false;
           return;
         }
-        finalNick = rawNick;
+
+        db.ref("bannedDevices/" + myDeviceId).once("value").then(function (banSnap) {
+          if (banSnap.exists()) {
+            setLocalBanFlag(true);
+            showBanOverlay("\u0422\u0432\u043e\u044f \u0437\u0430\u044f\u0432\u043a\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u0430 \u0438\u043b\u0438 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u043e \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d\u043e.");
+            if (btn) btn.disabled = false;
+            return;
+          }
+
+          return Promise.all([
+            db.ref("accounts/" + key).once("value"),
+            db.ref("handles/" + key).once("value"),
+            db.ref("pendingAccounts").once("value")
+          ]).then(function (snaps) {
+            var accSnap = snaps[0];
+            var hdlSnap = snaps[1];
+            var pendMap = snaps[2].val() || {};
+
+            if (accSnap.exists() || hdlSnap.exists()) {
+              showAuthError("\u042d\u0442\u043e\u0442 \u044e\u0437\u0435\u0440\u043d\u0435\u0439\u043c \u0443\u0436\u0435 \u0437\u0430\u043d\u044f\u0442! \u041f\u0440\u0438\u0434\u0443\u043c\u0430\u0439 \u0434\u0440\u0443\u0433\u043e\u0439.");
+              if (btn) btn.disabled = false;
+              return;
+            }
+
+            var freeSlot = null;
+            for (var s = 1; s <= MAX_PENDING_SLOTS; s++) {
+              var entry = pendMap[String(s)];
+              if (entry) {
+                if (sanitizeAuthKey(entry.handleKey || entry.handle) === key) {
+                  showAuthError("\u0417\u0430\u044f\u0432\u043a\u0430 \u0441 \u0442\u0430\u043a\u0438\u043c \u044e\u0437\u0435\u0440\u043d\u0435\u0439\u043c\u043e\u043c \u0443\u0436\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0430!");
+                  if (btn) btn.disabled = false;
+                  return;
+                }
+                if (entry.deviceId && entry.deviceId === myDeviceId) {
+                  localStorage.setItem(PENDING_SLOT_KEY, String(s));
+                  localStorage.setItem(PENDING_HANDLE_KEY, entry.handle);
+                  localStorage.setItem(PENDING_ID_KEY, String(entry.id));
+                  localStorage.setItem(PENDING_NICK_KEY, entry.displayName || "");
+                  authMode = "pending";
+                  renderAuthMode();
+                  if (btn) btn.disabled = false;
+                  return;
+                }
+              } else if (freeSlot === null) {
+                freeSlot = s;
+              }
+            }
+
+            if (freeSlot === null) {
+              showAuthError("\u0421\u0435\u0439\u0447\u0430\u0441 \u043e\u0447\u0435\u0440\u0435\u0434\u044c \u0437\u0430\u044f\u0432\u043e\u043a \u0437\u0430\u043f\u043e\u043b\u043d\u0435\u043d\u0430 (" + MAX_PENDING_SLOTS + "/" + MAX_PENDING_SLOTS + "). \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u043f\u043e\u0437\u0436\u0435!");
+              if (btn) btn.disabled = false;
+              return;
+            }
+
+            var reqObj = {
+              slot: freeSlot,
+              id: String(playerId),
+              handle: rawHdl,
+              handleKey: key,
+              displayName: rawNick,
+              passHash: passHash,
+              deviceId: myDeviceId,
+              createdAt: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            return db.ref("pendingAccounts/" + freeSlot).set(reqObj).then(function () {
+              localStorage.setItem(PENDING_SLOT_KEY, String(freeSlot));
+              localStorage.setItem(PENDING_HANDLE_KEY, rawHdl);
+              localStorage.setItem(PENDING_ID_KEY, String(playerId));
+              localStorage.setItem(PENDING_NICK_KEY, rawNick);
+              authMode = "pending";
+              renderAuthMode();
+              if (btn) btn.disabled = false;
+            });
+          });
+        }).catch(function () {
+          showAuthError("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0443. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+          if (btn) btn.disabled = false;
+        });
+        return;
       }
 
+      // 3) EXISTING PLAYER MIGRATION
+      var finalNick = displayName || "\u0418\u0433\u0440\u043e\u043a";
       db.ref("accounts/" + key).once("value").then(function (snap) {
         var existing = snap.val();
         if (existing && String(existing.id) !== String(playerId)) {
@@ -6105,7 +7090,6 @@
           return;
         }
 
-        // Update local profile state before building save object
         displayName = finalNick;
         handle = rawHdl;
         localStorage.setItem("my_game_display_name", displayName);
@@ -6120,6 +7104,7 @@
           handle: handle,
           displayName: displayName,
           passHash: passHash,
+          deviceId: myDeviceId,
           saveData: saveObj,
           updatedAt: firebase.database.ServerValue.TIMESTAMP
         };
@@ -6143,6 +7128,7 @@
           var ov = document.getElementById("auth-overlay");
           if (ov) ov.classList.remove("visible");
           if (btn) btn.disabled = false;
+          startSecurityAndRoleWatchers();
         });
       }).catch(function () {
         showAuthError("\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.");
@@ -6155,9 +7141,11 @@
     if (authInitialized) return;
     authInitialized = true;
     try {
-      injectAuthUI();
-      openAuthOverlayIfNeeded();
-      // Periodically sync progress to cloud account
+      injectAuthAndAdminUI();
+      initDeviceIdentity().then(function () {
+        openAuthOverlayIfNeeded();
+        startSecurityAndRoleWatchers();
+      });
       setInterval(syncAccountSaveToCloud, 60000);
     } catch (e) {}
   }
