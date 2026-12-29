@@ -32,6 +32,49 @@
     #weather-btn { position: absolute; top: calc(max(16px, env(safe-area-inset-top)) + 54px); left: 16px; background: rgba(255, 255, 255, 0.25); border: 2px solid rgba(255,255,255,0.85); border-radius: 16px; padding: 10px; cursor: pointer; font-size: 24px; box-shadow: 0 6px 16px rgba(0,0,0,0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform 0.12s, background 0.2s; line-height: 1; }
     #weather-btn:active { transform: scale(0.9); }
 
+    #online-toggle-btn {
+      position: absolute; top: calc(max(16px, env(safe-area-inset-top)) + 54px); left: 74px;
+      width: 48px; height: 48px;
+      background: rgba(255, 255, 255, 0.25); border: 2px solid rgba(255,255,255,0.85);
+      border-radius: 16px; padding: 0; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      transition: transform 0.12s, background 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #online-toggle-btn:active { transform: scale(0.9); }
+    .online-toggle-dot {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #55efc4 0%, #2ecc71 55%, #1e8449 100%);
+      border: 2px solid rgba(255,255,255,0.92);
+      box-shadow: 0 0 10px rgba(46, 204, 113, 0.85);
+      display: block; pointer-events: none;
+    }
+    #online-mode-toast {
+      position: fixed;
+      bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 360;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border: 1.5px solid rgba(255,255,255,0.35);
+      padding: 10px 18px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.42);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    #online-mode-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     #quests-btn { position: absolute; top: calc(max(16px, env(safe-area-inset-top)) + 114px); left: 16px; background: rgba(255, 255, 255, 0.25); border: 2px solid rgba(255,255,255,0.85); border-radius: 16px; padding: 10px; cursor: pointer; font-size: 24px; box-shadow: 0 6px 16px rgba(0,0,0,0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform 0.12s, background 0.2s; line-height: 1; }
     #quests-btn:active { transform: scale(0.9); }
 
@@ -126,6 +169,7 @@
     }
     body.snow-theme #coins-display { color: #0984e3; text-shadow: none; }
     body.snow-theme #weather-btn,
+    body.snow-theme #online-toggle-btn,
     body.snow-theme #quests-btn {
       background: rgba(225, 245, 254, 0.78); border: 2px solid #ffffff;
       box-shadow: 0 4px 12px rgba(116, 185, 255, 0.5);
@@ -284,6 +328,8 @@
       #coins-display { font-size: 17px; }
       .coin-icon { width: 20px; height: 20px; font-size: 11px; }
       #weather-btn { top: calc(max(16px, env(safe-area-inset-top)) + 48px); padding: 8px; font-size: 20px; border-radius: 13px; }
+      #online-toggle-btn { top: calc(max(16px, env(safe-area-inset-top)) + 48px); left: 64px; width: 40px; height: 40px; border-radius: 13px; }
+      .online-toggle-dot { width: 17px; height: 17px; }
       #quests-btn { top: calc(max(16px, env(safe-area-inset-top)) + 98px); padding: 8px; font-size: 20px; border-radius: 13px; }
       #map-btn { padding: 8px 16px; font-size: 15px; border-width: 2px; border-radius: 13px; }
       #right-menu { right: 12px; gap: 10px; }
@@ -367,7 +413,9 @@
     <div id="coins-panel"><div class="coin-icon">₽</div><div id="coins-display">0</div></div>
 
     <button id="weather-btn" class="hide-in-game" onclick="handleWeatherClick()">☁️</button>
+    <button id="online-toggle-btn" class="hide-in-game" onclick="OnlineEngine.toggleOnlineMode()" title="Онлайн / Оффлайн"><span class="online-toggle-dot"></span></button>
     <button id="quests-btn" class="hide-in-game" onclick="openQuests()">📋</button>
+    <div id="online-mode-toast"></div>
 
     <div id="distance-display">0 м</div>
     <button id="map-btn" class="hide-in-game" onclick="openMapWindow()">🗺️ Карта</button>
@@ -380,7 +428,7 @@
       <button class="square-btn" onclick="openModal('settings-window'); backToSettingsMain();">⚙️</button>
     </div>
 
-    <button id="update-btn" class="hide-in-game" onclick="openModal('update-window')">❗️ v<span class="game-version-text">1.3.0</span></button>
+    <button id="update-btn" class="hide-in-game" onclick="openModal('update-window')">❗️ v<span class="game-version-text">1.4.0</span></button>
 
     <div id="play-wrapper" class="hide-in-game">
       <button id="play-btn" onclick="startGame()">ИГРАТЬ</button>
@@ -597,15 +645,14 @@
 
     <!-- ОБНОВЛЕНИЕ -->
     <div id="update-window" class="modal-window common-window">
-      <h2 style="margin-top:0" id="update-window-title">Обновление 1.3.0 🛡️👑</h2>
+      <h2 style="margin-top:0" id="update-window-title">Обновление 1.4.0 🌿⚡</h2>
       <div id="update-window-body" style="text-align:left; font-size: 14px; line-height: 1.45;">
-        🛡️ <b>Регистрация по заявкам (лимит 20 слотов):</b> Новые игроки отправляют заявку на одобрение администратору. Отклонённые устройства блокируются автоматически.<br><br>
-        💬 <b>Автоочистка чатов:</b> В каждом личном диалоге хранятся только 10 последних сообщений — старые удаляются автоматически, чтобы база не переполнялась.<br><br>
-        👑 <b>Админ-панель и галочка ✅:</b> Скрытая панель управления заявками, банами и галочками для аккаунта администратора.<br><br>
-        📶 <b>Переход на IndexedDB (Оффлайн):</b> В настройках появился раздел <b>«Оффлайн и кэш»</b>. Скачай 3D-движок в память телефона (~0.6 МБ) и играй без интернета; кэш можно очистить в любой момент без потери прогресса.<br><br>
-        🤝 <b>Трейды с ботами:</b> 10 ботов с английскими именами обновляются каждые 5 часов! Предлагай скакалки и добавляй «+ Монеты», бот оценивает стоимость и думает разное время — среди них встречаются щедрые боты!<br><br>
-        🎟️ <b>Промокоды в магазине:</b> Добавлена 4-я вкладка «Промокоды». Код <b>Christmas2027</b> (ввод до 27.12.2026 00:00) открывает сразу все скакалки и подписки в наличии до 2 января 2027!<br><br>
-        🎿 <b>3 новые скакалки:</b> «Лыжи» (1000 🪙, в магазине до 5 января 2027), «Лист» (550 🪙) и «Дуб» (2000 🪙).
+        🟢 <b>Кнопка «Онлайн / Оффлайн» рядом с погодой:</b> Переключай режим в одно нажатие! В оффлайне база полностью отключается (0 байт трафика), а внизу экрана всегда показывается статус.<br><br>
+        ⚡ <b>Максимальная экономия базы:</b> Вне пати игра не спамит координатами — отправляется лишь лёгкий пинг раз в 2 минуты. В АФК сохранения не отправляются, если прогресс не менялся.<br><br>
+        🤝 <b>Новая система Пати (50 мин + общий чат):</b> В комнате появился общий чат на 10 последних сообщений и таймер на 50 минут (владелец может продлить +30 мин за 200 🪙). Через 10 секунд после выхода всех участников комната и чат полностью удаляются из базы.<br><br>
+        ⏳ <b>Локальный кулдаун на создание пати (на устройстве):</b> Без подписки — 2 ч, Участник — 1 ч 30 мин, Спонсор — 1 ч, Элита — 30 мин. Вступать в пати друзей можно без ограничений.<br><br>
+        🧹 <b>Автоочистка личных чатов через 24 часа:</b> Старые переписки старше суток удаляются автоматически.<br><br>
+        🪙 <b>Выдача монет в админ-панели 👑:</b> Администратор может начислять или списывать монеты игрокам — подарки зачисляются автоматически при входе в онлайн.
       </div>
       <button class="close-btn" onclick="closeModal('update-window')">Отлично!</button>
     </div>
@@ -686,7 +733,7 @@
       <!-- РАЗДЕЛ ОБНОВЛЕНИЙ (OTA) -->
       <div id="settings-updates">
         <h2 style="margin-top:0; margin-bottom:8px;">Обновления 🔄</h2>
-        <div class="ota-version-badge">Версия игры: v<span class="game-version-text">1.3.0</span></div>
+        <div class="ota-version-badge">Версия игры: v<span class="game-version-text">1.4.0</span></div>
         <p style="font-size:12px; color:#666; margin:0 0 10px 0; text-align:left;">
           Вставь зашифрованный код обновления (<b>OTA1:...</b>), чтобы установить новые функции или исправить ошибки прямо внутри игры.
         </p>
@@ -789,7 +836,7 @@
       try { return JSON.parse(str); } catch (e) { return fallback; }
     }
 
-    const GAME_BASE_VERSION = '1.3.0';
+    const GAME_BASE_VERSION = '1.4.0';
     let currentGameVersion = GAME_BASE_VERSION;
     let graphicsQuality = localStorage.getItem('my_game_gfx_quality') || 'high';
 
@@ -3901,10 +3948,92 @@
   }
 
   /* Subs (Followers/Following), Friends, and Private Chat modals */
-  #subs-window, #friends-list-window, #friend-chat-window, #online-players-window {
+  #subs-window, #friends-list-window, #friend-chat-window, #party-chat-window, #online-players-window {
     padding: 0;
     overflow: hidden;
   }
+  #party-chat-messages {
+    height: 40dvh;
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 12px;
+    background: #f4f6f9;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    touch-action: pan-y;
+  }
+  #party-chat-input-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+  }
+  #party-chat-input {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    font-size: 15px;
+    outline: none;
+    background: #f8fafc;
+    color: #1e293b;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: auto;
+  }
+  #party-chat-input:focus { border-color: #0984e3; background: #fff; }
+  .party-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #eef6ff;
+    border-bottom: 1px solid #dbeafe;
+    font-size: 12px;
+    font-weight: 800;
+    color: #1e3a8a;
+  }
+  .party-extend-btn {
+    background: linear-gradient(180deg, #f39c12, #d35400);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .party-extend-btn:active { transform: scale(0.95); }
+  .fchat-msg.sys {
+    background: #fef9c3;
+    border-color: #fde047;
+    align-self: center;
+    max-width: 96%;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #854d0e;
+  }
+  .party-cd-banner {
+    background: #fff7ed;
+    border: 1.5px solid #fdba74;
+    border-radius: 12px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    color: #9a3412;
+    line-height: 1.35;
+  }
+  #party-status-pill button { position: relative; }
+  body.snow-theme #party-chat-messages { background: #eaf6ff; }
+  body.snow-theme .party-meta-bar { background: #dff9fb; border-color: #b8e1ff; }
   #subs-list-body, #friends-list-body, #online-players-list {
     padding: 12px 14px;
     max-height: 54dvh;
@@ -4036,9 +4165,26 @@
     lava: 0xff3b30, elytra: 0x9b59b6, sponsor: 0x8e44ad, elite: 0xffd700
   };
 
+  var ONLINE_PREF_KEY = "my_game_online_enabled";
+  var PARTY_CD_KEY = "my_game_party_cd_until";
+  var PARTY_DURATION_MS = 50 * 60 * 1000;       // 50 minutes
+  var PARTY_EXTEND_MS = 30 * 60 * 1000;         // +30 minutes
+  var PARTY_EXTEND_COST = 200;                  // 200 coins
+  var PARTY_EMPTY_DELETE_MS = 10000;            // 10 seconds after last player leaves
+  var MAX_PARTY_CHAT_MESSAGES = 10;
+  var CHAT_TTL_MS = 24 * 60 * 60 * 1000;        // 24 hours auto-cleanup
+  var ONLINE_HEARTBEAT_MS = 120000;             // 2 minutes idle heartbeat outside party
+  var ONLINE_ALIVE_TIMEOUT_MS = 195000;         // ~3m15s timeout matching 2-min ping
+
   var db = null;
+  var firebaseBooted = false;
   var isConnected = false;
   var serverTimeOffset = 0;
+
+  var onlineModeEnabled = (localStorage.getItem("my_game_auth_done") === "true")
+    ? (localStorage.getItem(ONLINE_PREF_KEY) !== "false")
+    : true;
+  window._onlineModeEnabled = onlineModeEnabled;
 
   var onlinePlayers = {};
   var usersDirectory = {};
@@ -4050,7 +4196,19 @@
 
   var currentPartyId = null;
   var partyMembersRef = null;
+  var partyMetaRef = null;
+  var partyChatRef = null;
   var currentPartyMembers = {};
+  var currentPartyMeta = null;
+  var partyChatMessages = [];
+  var partyChatUnread = 0;
+  var partyLastSeenChatTs = 0;
+  var partyTickInterval = null;
+  var partyWarned5Min = false;
+  var partyCooldownUntil = parseInt(localStorage.getItem(PARTY_CD_KEY), 10) || 0;
+  var toastTimer = null;
+  var offlineDisconnectTimer = null;
+  var lastChatCleanupRun = 0;
 
   var activeSubsTab = "followers";
   var activeChatFriendId = null;
@@ -4061,6 +4219,99 @@
   var remoteAvatars = {};
   var remoteSharedGeo = null;
   var lastPushKey = "";
+
+  function showBottomToast(text, durationMs) {
+    var el = document.getElementById("online-mode-toast");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add("visible");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove("visible");
+    }, durationMs || 2600);
+  }
+  window._showBottomToast = showBottomToast;
+
+  function formatTimerMMSS(ms) {
+    var totalSec = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(totalSec / 60);
+    var s = totalSec % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function formatDurationRu(ms) {
+    var totalSec = Math.max(1, Math.ceil(ms / 1000));
+    var h = Math.floor(totalSec / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var s = totalSec % 60;
+    if (h > 0 && m > 0) return h + " \u0447 " + m + " \u043c\u0438\u043d";
+    if (h > 0) return h + " \u0447";
+    if (m > 0) return m + " \u043c\u0438\u043d";
+    return s + " \u0441\u0435\u043a";
+  }
+
+  function readPartyCdFromIdb() {
+    if (!window.indexedDB) return;
+    try {
+      var req = indexedDB.open("my_game_security_db", 1);
+      req.onupgradeneeded = function (e) {
+        var d = e.target.result;
+        if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv");
+      };
+      req.onsuccess = function (e) {
+        try {
+          var d = e.target.result;
+          var tx = d.transaction("kv", "readonly");
+          var r = tx.objectStore("kv").get(PARTY_CD_KEY);
+          r.onsuccess = function () {
+            var val = parseInt(r.result, 10) || 0;
+            if (val > partyCooldownUntil) {
+              partyCooldownUntil = val;
+              localStorage.setItem(PARTY_CD_KEY, String(val));
+            }
+          };
+        } catch (err) {}
+      };
+    } catch (err) {}
+  }
+
+  function savePartyCdLocal(untilTs) {
+    partyCooldownUntil = untilTs;
+    localStorage.setItem(PARTY_CD_KEY, String(untilTs));
+    if (!window.indexedDB) return;
+    try {
+      var req = indexedDB.open("my_game_security_db", 1);
+      req.onupgradeneeded = function (e) {
+        var d = e.target.result;
+        if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv");
+      };
+      req.onsuccess = function (e) {
+        try {
+          var d = e.target.result;
+          var tx = d.transaction("kv", "readwrite");
+          tx.objectStore("kv").put(String(untilTs), PARTY_CD_KEY);
+        } catch (err) {}
+      };
+    } catch (err) {}
+  }
+
+  function getPartyCooldownMs() {
+    try { if (typeof checkSubscription === "function") checkSubscription(); } catch (e) {}
+    var sub = (typeof activeSubscription !== "undefined") ? activeSubscription : (localStorage.getItem("my_game_active_sub") || "none");
+    if (sub === "elite") return 30 * 60 * 1000;          // 30 min
+    if (sub === "sponsor") return 60 * 60 * 1000;        // 1 hour
+    if (sub === "participant") return 90 * 60 * 1000;    // 1 hour 30 min
+    return 120 * 60 * 1000;                              // 2 hours (no sub)
+  }
+
+  function startPartyCreationCooldown() {
+    var cdMs = getPartyCooldownMs();
+    savePartyCdLocal(Date.now() + cdMs);
+  }
+
+  function getRemainingPartyCooldownMs() {
+    return Math.max(0, partyCooldownUntil - Date.now());
+  }
 
   // Read timestamps stored locally per friend
   function getChatReadMap() {
@@ -4075,16 +4326,36 @@
   function hasUnreadFromFriend(fid) {
     var meta = friendChatsMeta[String(fid)];
     if (!meta || !meta.lastTs) return false;
+    var nowServer = Date.now() + serverTimeOffset;
+    if (nowServer - meta.lastTs > CHAT_TTL_MS) return false;
     var readMap = getChatReadMap();
     var lastRead = readMap[String(fid)] || 0;
     return meta.lastTs > lastRead;
   }
 
+  function cleanupStaleFriendChats() {
+    if (!db || !isConnected || !onlineModeEnabled) return;
+    var now = Date.now();
+    if (now - lastChatCleanupRun < 30000) return;
+    lastChatCleanupRun = now;
+    var nowServer = now + serverTimeOffset;
+    for (var fid in friendChatsMeta) {
+      if (!Object.prototype.hasOwnProperty.call(friendChatsMeta, fid)) continue;
+      var meta = friendChatsMeta[fid];
+      if (meta && meta.lastTs && (nowServer - meta.lastTs > CHAT_TTL_MS)) {
+        var chatId = [String(playerId), String(fid)].sort().join("_");
+        db.ref("friendChats/" + chatId + "/messages").remove().catch(function () {});
+        db.ref("friendChatsMeta/" + playerId + "/" + fid).remove().catch(function () {});
+      }
+    }
+  }
+
   function isPlayerOnline(uid) {
+    if (!onlineModeEnabled) return false;
     var p = onlinePlayers[String(uid)];
     if (!p) return false;
     var nowServer = Date.now() + serverTimeOffset;
-    return !p.ts || (nowServer - p.ts <= 45000);
+    return !p.ts || (nowServer - p.ts <= ONLINE_ALIVE_TIMEOUT_MS);
   }
 
   function isUserVerified(uid) {
@@ -4161,8 +4432,8 @@
       '</button>',
 
       '<div id="party-status-pill">',
-      '  <span id="party-status-text">&#129309; \u0421\u043e\u0432\u043c\u0435\u0441\u0442\u043d\u0430\u044f \u0438\u0433\u0440\u0430</span>',
-      '  <button onclick="OnlineEngine.openPartyChat()" title="\u0414\u0440\u0443\u0437\u044c\u044f / \u0427\u0430\u0442">&#128172;</button>',
+      '  <span id="party-status-text">&#129309; \u041f\u0430\u0442\u0438</span>',
+      '  <button id="party-chat-pill-btn" onclick="OnlineEngine.openPartyChat()" title="\u041e\u0431\u0449\u0438\u0439 \u0447\u0430\u0442 \u043f\u0430\u0442\u0438">&#128172;<span class="online-notif-dot" id="party-chat-badge"></span></button>',
       '  <button onclick="OnlineEngine.leaveParty()" title="\u0412\u044b\u0439\u0442\u0438">&#128682;</button>',
       '</div>',
 
@@ -4207,6 +4478,23 @@
       '  <div id="friend-chat-input-bar">',
       '    <input id="friend-chat-input" type="text" maxlength="160" placeholder="\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u0434\u0440\u0443\u0433\u0443..." autocomplete="off">',
       '    <button class="action-btn" style="min-width:52px;padding:8px 12px;background:#6c5ce7;" onclick="OnlineEngine.sendFriendChat()">&#10148;</button>',
+      '  </div>',
+      '</div>',
+
+      // Modal: Party General Chat (max 10 messages, auto-deleted with party)
+      '<div id="party-chat-window" class="modal-window common-window">',
+      '  <div class="banner-header" style="padding:14px 18px; background:linear-gradient(135deg,#0984e3,#6c5ce7); color:#fff; margin-bottom:0;">',
+      '    <span id="party-chat-title">&#128172; \u0427\u0430\u0442 \u043f\u0430\u0442\u0438</span>',
+      '    <button style="background:none;border:none;font-size:22px;cursor:pointer;color:#fff;" onclick="OnlineEngine.closePartyChat()">&#10006;</button>',
+      '  </div>',
+      '  <div class="party-meta-bar">',
+      '    <span id="party-chat-timer">&#9201;&#65039; 50:00</span>',
+      '    <button id="party-chat-extend-btn" class="party-extend-btn" style="display:none;" onclick="OnlineEngine.extendParty()">+30 \u043c\u0438\u043d (200&#129689;)</button>',
+      '  </div>',
+      '  <div id="party-chat-messages"></div>',
+      '  <div id="party-chat-input-bar">',
+      '    <input id="party-chat-input" type="text" maxlength="160" placeholder="\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u0432 \u0447\u0430\u0442 \u043f\u0430\u0442\u0438..." autocomplete="off">',
+      '    <button class="action-btn" style="min-width:52px;padding:8px 12px;background:#0984e3;" onclick="OnlineEngine.sendPartyChat()">&#10148;</button>',
       '  </div>',
       '</div>',
 
@@ -4295,6 +4583,17 @@
         if (e.key === "Enter") {
           e.preventDefault();
           OnlineEngine.sendFriendChat();
+        }
+      });
+    }
+
+    // Enter key for party chat
+    var pChatInp = document.getElementById("party-chat-input");
+    if (pChatInp) {
+      pChatInp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          OnlineEngine.sendPartyChat();
         }
       });
     }
@@ -4511,9 +4810,20 @@
     toast.style.display = "flex";
   }
 
+  function getPartyTimeLeftMs() {
+    if (!currentPartyMeta || !currentPartyMeta.expiresAt) return PARTY_DURATION_MS;
+    var nowServer = Date.now() + serverTimeOffset;
+    return Math.max(0, currentPartyMeta.expiresAt - nowServer);
+  }
+
+  function isCurrentPartyOwner() {
+    return Boolean(currentPartyMeta && String(currentPartyMeta.ownerId) === String(playerId));
+  }
+
   function updatePartyPill() {
     var pill = document.getElementById("party-status-pill");
     var txt = document.getElementById("party-status-text");
+    var badge = document.getElementById("party-chat-badge");
     if (!pill || !txt) return;
     if (!currentPartyId) {
       pill.style.display = "none";
@@ -4526,10 +4836,23 @@
       if (!isPlayerOnline(uid)) continue;
       otherNames.push(getFreshUserInfo(uid, currentPartyMembers[uid].name, "").name);
     }
+    var timeStr = formatTimerMMSS(getPartyTimeLeftMs());
     if (otherNames.length === 0) {
-      txt.textContent = "\ud83e\udd1d \u041e\u0436\u0438\u0434\u0430\u043d\u0438\u0435 \u0434\u0440\u0443\u0433\u0430...";
+      txt.textContent = "\ud83e\udd1d \u041f\u0430\u0442\u0438 \u2022 \u23f1\ufe0f " + timeStr;
     } else {
-      txt.textContent = "\ud83e\udd1d \u0412\u043c\u0435\u0441\u0442\u0435: " + otherNames.slice(0, 2).join(", ");
+      txt.textContent = "\ud83e\udd1d " + otherNames.slice(0, 2).join(", ") + " \u2022 " + timeStr;
+    }
+    if (badge) {
+      badge.style.display = partyChatUnread > 0 ? "flex" : "none";
+      badge.textContent = partyChatUnread > 9 ? "9+" : String(partyChatUnread);
+    }
+    var pTimerEl = document.getElementById("party-chat-timer");
+    if (pTimerEl) {
+      pTimerEl.textContent = "\u23f1\ufe0f \u041e\u0441\u0442\u0430\u043b\u043e\u0441\u044c: " + timeStr + " \u2022 \u0412 \u043f\u0430\u0442\u0438: " + Math.max(1, Object.keys(currentPartyMembers).length);
+    }
+    var pExtBtn = document.getElementById("party-chat-extend-btn");
+    if (pExtBtn) {
+      pExtBtn.style.display = isCurrentPartyOwner() ? "inline-block" : "none";
     }
     pill.style.display = "flex";
   }
@@ -4748,29 +5071,63 @@
     if (!body) return;
     body.innerHTML = "";
 
+    // 0. Offline economy banner
+    if (!onlineModeEnabled) {
+      var offBanner = document.createElement("div");
+      offBanner.className = "party-cd-banner";
+      offBanner.style.cssText = "background:#f1f5f9;border-color:#cbd5e1;color:#334155;";
+      offBanner.textContent = "\u26aa \u0421\u0435\u0439\u0447\u0430\u0441 \u0432\u044b \u0432 \u043e\u0444\u0444\u043b\u0430\u0439\u043d\u0435 (\u044d\u043a\u043e\u043d\u043e\u043c). \u041d\u0430\u0436\u043c\u0438 \u043d\u0430 \u0437\u0435\u043b\u0451\u043d\u0443\u044e \u043a\u043d\u043e\u043f\u043a\u0443 \u0440\u044f\u0434\u043e\u043c \u0441 \u043f\u043e\u0433\u043e\u0434\u043e\u0439, \u0447\u0442\u043e\u0431\u044b \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043e\u043d\u043b\u0430\u0439\u043d.";
+      body.appendChild(offBanner);
+    }
+
     // 1. Active party box (if currently in a joint game)
     if (currentPartyId) {
       var pBox = document.createElement("div");
       pBox.className = "list-item";
-      pBox.style.cssText = "background:#e8f4ff;border-color:#74b9ff;";
+      pBox.style.cssText = "background:#e8f4ff;border-color:#74b9ff;flex-wrap:wrap;gap:8px;";
       var pLeft = document.createElement("div");
       pLeft.className = "item-info";
       var pT = document.createElement("span");
       pT.className = "item-title";
       pT.style.color = "#0984e3";
-      pT.textContent = "\ud83e\udd1d \u0421\u043e\u0432\u043c\u0435\u0441\u0442\u043d\u0430\u044f \u0438\u0433\u0440\u0430 \u0430\u043a\u0442\u0438\u0432\u043d\u0430";
+      pT.textContent = "\ud83e\udd1d \u041f\u0430\u0442\u0438 \u0430\u043a\u0442\u0438\u0432\u043d\u043e \u2022 \u23f1\ufe0f " + formatTimerMMSS(getPartyTimeLeftMs());
       var pS = document.createElement("span");
       pS.style.cssText = "font-size:11px;color:#475569;";
-      pS.textContent = "\u0414\u0440\u0443\u0433 \u0441\u0442\u043e\u0438\u0442 \u0440\u044f\u0434\u043e\u043c \u0432 3D";
+      pS.textContent = "\u0423\u0447\u0430\u0441\u0442\u043d\u0438\u043a\u043e\u0432: " + Math.max(1, Object.keys(currentPartyMembers).length) + " \u2022 \u0423\u0434\u0430\u043b\u0438\u0442\u0441\u044f \u0447\u0435\u0440\u0435\u0437 10 \u0441\u0435\u043a \u043f\u043e\u0441\u043b\u0435 \u0432\u044b\u0445\u043e\u0434\u0430 \u0432\u0441\u0435\u0445";
       pLeft.appendChild(pT);
       pLeft.appendChild(pS);
+
+      var pActs = document.createElement("div");
+      pActs.className = "friend-actions-row";
+      var bPChat = document.createElement("button");
+      bPChat.className = "mini-act-btn chat";
+      bPChat.textContent = "\ud83d\udcac \u0427\u0430\u0442";
+      bPChat.setAttribute("onclick", "OnlineEngine.openPartyChat()");
+      pActs.appendChild(bPChat);
+
+      if (isCurrentPartyOwner()) {
+        var bExt = document.createElement("button");
+        bExt.className = "mini-act-btn";
+        bExt.style.background = "linear-gradient(180deg, #f39c12, #d35400)";
+        bExt.textContent = "+30\u043c (200\ud83e\ude99)";
+        bExt.setAttribute("onclick", "OnlineEngine.extendParty()");
+        pActs.appendChild(bExt);
+      }
+
       var bLeave = document.createElement("button");
       bLeave.className = "mini-act-btn danger";
       bLeave.textContent = "\u0412\u044b\u0439\u0442\u0438";
       bLeave.setAttribute("onclick", "OnlineEngine.leaveParty()");
+      pActs.appendChild(bLeave);
+
       pBox.appendChild(pLeft);
-      pBox.appendChild(bLeave);
+      pBox.appendChild(pActs);
       body.appendChild(pBox);
+    } else if (getRemainingPartyCooldownMs() > 0) {
+      var cdBox = document.createElement("div");
+      cdBox.className = "party-cd-banner";
+      cdBox.textContent = "\u23f3 \u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0441\u0432\u043e\u0451 \u043f\u0430\u0442\u0438 \u043c\u043e\u0436\u043d\u043e \u0447\u0435\u0440\u0435\u0437 " + formatDurationRu(getRemainingPartyCooldownMs()) + " (\u0432\u0441\u0442\u0443\u043f\u0430\u0442\u044c \u043a \u0434\u0440\u0443\u0437\u044c\u044f\u043c \u043c\u043e\u0436\u043d\u043e \u0441\u0440\u0430\u0437\u0443).";
+      body.appendChild(cdBox);
     }
 
     // 2. Incoming joint-game invites
@@ -4937,6 +5294,10 @@
         arr.push(onlinePlayers[id]);
       }
     }
+    if (!onlineModeEnabled) {
+      listEl.innerHTML = '<div style="padding:20px;color:#64748b;font-size:14px;line-height:1.45;">\u26aa \u0421\u0435\u0439\u0447\u0430\u0441 \u0432\u044b \u043d\u0435 \u0432 \u043e\u043d\u043b\u0430\u0439\u043d\u0435 (\u044d\u043a\u043e\u043d\u043e\u043c-\u0440\u0435\u0436\u0438\u043c).<br><br>\u041d\u0430\u0436\u043c\u0438 \u043d\u0430 \u0437\u0435\u043b\u0451\u043d\u0443\u044e \u043a\u043d\u043e\u043f\u043a\u0443 \u0440\u044f\u0434\u043e\u043c \u0441 \u043f\u043e\u0433\u043e\u0434\u043e\u0439, \u0447\u0442\u043e\u0431\u044b \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043e\u043d\u043b\u0430\u0439\u043d.</div>';
+      return;
+    }
     if (arr.length === 0) {
       listEl.innerHTML = '<div style="padding:20px;color:#64748b;font-size:14px;">\u041d\u0435\u0442 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443.</div>';
       return;
@@ -4972,17 +5333,143 @@
     }
   }
 
-  // === 5. PARTY / JOINT GAME LOGIC ===
+  // === 5. PARTY / JOINT GAME LOGIC (50 MIN + GENERAL CHAT + 10S AUTO-DELETE + LOCAL COOLDOWN) ===
+  function renderPartyChatMessages() {
+    var box = document.getElementById("party-chat-messages");
+    if (!box) return;
+    box.innerHTML = "";
+    if (partyChatMessages.length === 0) {
+      var emp = document.createElement("div");
+      emp.style.cssText = "text-align:center;color:#94a3b8;font-size:13px;padding:26px 0;";
+      emp.textContent = "\u041e\u0431\u0449\u0438\u0439 \u0447\u0430\u0442 \u043f\u0430\u0442\u0438 (\u0445\u0440\u0430\u043d\u044f\u0442\u0441\u044f 10 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0445 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439). \u041d\u0430\u043f\u0438\u0448\u0438 \u043f\u0435\u0440\u0432\u044b\u043c!";
+      box.appendChild(emp);
+      return;
+    }
+    for (var i = 0; i < partyChatMessages.length; i++) {
+      var m = partyChatMessages[i];
+      var wrap = document.createElement("div");
+      if (m.sys) {
+        wrap.className = "fchat-msg sys";
+        wrap.textContent = m.text || "";
+      } else {
+        wrap.className = "fchat-msg" + (String(m.id) === String(playerId) ? " mine" : "");
+        var head = document.createElement("div");
+        head.className = "fchat-head";
+        var nEl = document.createElement("span");
+        nEl.className = "fchat-name";
+        nEl.textContent = formatVerifiedName(m.id, m.name);
+        var tEl = document.createElement("span");
+        tEl.className = "fchat-time";
+        tEl.textContent = formatMsgTime(m.ts);
+        var tx = document.createElement("div");
+        tx.className = "fchat-text";
+        tx.textContent = m.text || "";
+        head.appendChild(nEl);
+        head.appendChild(tEl);
+        wrap.appendChild(head);
+        wrap.appendChild(tx);
+      }
+      box.appendChild(wrap);
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function pushPartySystemMessage(pid, text) {
+    if (!db || !pid) return;
+    var chatRef = db.ref("parties/" + pid + "/chat");
+    chatRef.push({
+      sys: true,
+      text: text,
+      ts: firebase.database.ServerValue.TIMESTAMP
+    }).then(function () {
+      trimPartyChat(pid);
+    }).catch(function () {});
+  }
+
+  function trimPartyChat(pid) {
+    if (!db || !pid) return;
+    var chatRef = db.ref("parties/" + pid + "/chat");
+    chatRef.once("value", function (snap) {
+      var count = snap.numChildren();
+      if (count > MAX_PARTY_CHAT_MESSAGES) {
+        var toDelete = count - MAX_PARTY_CHAT_MESSAGES;
+        var deleted = 0;
+        snap.forEach(function (child) {
+          if (deleted < toDelete) {
+            child.ref.remove().catch(function () {});
+            deleted++;
+          }
+        });
+      }
+    });
+  }
+
+  function cleanupAbandonedParties() {
+    if (!db || !isConnected || !onlineModeEnabled) return;
+    db.ref("parties").once("value").then(function (snap) {
+      var all = snap.val();
+      if (!all) return;
+      var nowServer = Date.now() + serverTimeOffset;
+      for (var pid in all) {
+        if (!Object.prototype.hasOwnProperty.call(all, pid)) continue;
+        if (pid === currentPartyId) continue;
+        var p = all[pid] || {};
+        var meta = p.meta || {};
+        var members = p.members || {};
+        var memberIds = Object.keys(members);
+        var isExpired = Boolean(meta.expiresAt && nowServer >= meta.expiresAt);
+        var isEmptyOld = (memberIds.length === 0) && (!meta.emptySince || (nowServer - meta.emptySince >= PARTY_EMPTY_DELETE_MS));
+        var createdVeryOld = (memberIds.length === 0) && (!meta.createdAt || (nowServer - meta.createdAt >= PARTY_EMPTY_DELETE_MS));
+        if (isExpired || isEmptyOld || createdVeryOld) {
+          db.ref("parties/" + pid).remove().catch(function () {});
+        }
+      }
+    }).catch(function () {});
+  }
+
+  function startPartyCountdownLoop() {
+    if (partyTickInterval) clearInterval(partyTickInterval);
+    partyWarned5Min = false;
+    partyTickInterval = setInterval(function () {
+      if (!currentPartyId) {
+        clearInterval(partyTickInterval);
+        partyTickInterval = null;
+        return;
+      }
+      var leftMs = getPartyTimeLeftMs();
+      updatePartyPill();
+      if (!partyWarned5Min && leftMs > 0 && leftMs <= 5 * 60 * 1000 && isCurrentPartyOwner()) {
+        partyWarned5Min = true;
+        showBottomToast("\u23f1\ufe0f \u0414\u043e \u0437\u0430\u043a\u0440\u044b\u0442\u0438\u044f \u043f\u0430\u0442\u0438 5 \u043c\u0438\u043d! \u041c\u043e\u0436\u043d\u043e \u043f\u0440\u043e\u0434\u043b\u0438\u0442\u044c \u0432 \u0447\u0430\u0442\u0435 \u043f\u0430\u0442\u0438 \u0437\u0430 " + PARTY_EXTEND_COST + " \ud83e\ude99", 4000);
+      }
+      if (currentPartyMeta && currentPartyMeta.expiresAt && leftMs <= 0) {
+        var expiredPid = currentPartyId;
+        var wasOwner = isCurrentPartyOwner();
+        leavePartyInternal(true, false);
+        if (wasOwner) startPartyCreationCooldown();
+        if (db && expiredPid) {
+          db.ref("parties/" + expiredPid).remove().catch(function () {});
+        }
+        showBottomToast("\u23f1\ufe0f \u0412\u0440\u0435\u043c\u044f \u043f\u0430\u0442\u0438 (50 \u043c\u0438\u043d) \u0432\u044b\u0448\u043b\u043e \u2014 \u043a\u043e\u043c\u043d\u0430\u0442\u0430 \u0438 \u0447\u0430\u0442 \u0443\u0434\u0430\u043b\u0435\u043d\u044b", 3500);
+      }
+    }, 1000);
+  }
+
   function joinParty(pid) {
-    if (!db || !isConnected || !pid) return;
-    if (partyMembersRef) {
-      partyMembersRef.off();
-      partyMembersRef = null;
-    }
+    if (!db || !isConnected || !onlineModeEnabled || !pid) return;
     if (currentPartyId && currentPartyId !== pid) {
-      db.ref("parties/" + currentPartyId + "/members/" + playerId).remove();
+      leavePartyInternal(false, false);
     }
+    if (partyMembersRef) { partyMembersRef.off(); partyMembersRef = null; }
+    if (partyMetaRef) { partyMetaRef.off(); partyMetaRef = null; }
+    if (partyChatRef) { partyChatRef.off(); partyChatRef = null; }
+
     currentPartyId = String(pid);
+    currentPartyMembers = {};
+    partyChatMessages = [];
+    partyChatUnread = 0;
+    partyLastSeenChatTs = Date.now() + serverTimeOffset;
+
     var myMemberRef = db.ref("parties/" + currentPartyId + "/members/" + playerId);
     myMemberRef.onDisconnect().remove();
     myMemberRef.set({
@@ -4990,6 +5477,8 @@
       name: displayName || "\u0418\u0433\u0440\u043e\u043a",
       joinedAt: firebase.database.ServerValue.TIMESTAMP
     });
+    // Cancel pending 10s deletion if someone joined back
+    db.ref("parties/" + currentPartyId + "/meta/emptySince").remove().catch(function () {});
 
     partyMembersRef = db.ref("parties/" + currentPartyId + "/members");
     partyMembersRef.on("value", function (snap) {
@@ -4999,20 +5488,104 @@
       if (fWin && fWin.style.display === "block") renderFriendsModal();
     });
 
+    partyMetaRef = db.ref("parties/" + currentPartyId + "/meta");
+    partyMetaRef.on("value", function (snap) {
+      var m = snap.val();
+      if (!m) {
+        if (currentPartyId === String(pid)) {
+          leavePartyInternal(true, false);
+          showBottomToast("\ud83d\udeaa \u041f\u0430\u0442\u0438 \u0437\u0430\u043a\u0440\u044b\u0442\u043e \u0438 \u0443\u0434\u0430\u043b\u0435\u043d\u043e", 2600);
+        }
+        return;
+      }
+      currentPartyMeta = m;
+      updatePartyPill();
+      var fWin = document.getElementById("friends-list-window");
+      if (fWin && fWin.style.display === "block") renderFriendsModal();
+    });
+
+    partyChatRef = db.ref("parties/" + currentPartyId + "/chat").limitToLast(MAX_PARTY_CHAT_MESSAGES);
+    partyChatRef.on("value", function (snap) {
+      var val = snap.val() || {};
+      var list = [];
+      for (var k in val) {
+        if (Object.prototype.hasOwnProperty.call(val, k)) list.push(val[k]);
+      }
+      list.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+      partyChatMessages = list;
+
+      var pChatWin = document.getElementById("party-chat-window");
+      var isOpen = Boolean(pChatWin && pChatWin.style.display === "block");
+      if (isOpen) {
+        partyChatUnread = 0;
+        partyLastSeenChatTs = Date.now() + serverTimeOffset + 2000;
+        renderPartyChatMessages();
+      } else {
+        var unread = 0;
+        for (var i = 0; i < list.length; i++) {
+          var msg = list[i];
+          if (!msg.sys && String(msg.id) !== String(playerId) && (msg.ts || 0) > partyLastSeenChatTs) {
+            unread++;
+          }
+        }
+        partyChatUnread = unread;
+      }
+      updatePartyPill();
+    });
+
+    startPartyCountdownLoop();
     pushMyPresence(true);
     updatePartyPill();
   }
 
-  function leavePartyInternal() {
-    if (partyMembersRef) {
-      partyMembersRef.off();
-      partyMembersRef = null;
-    }
-    if (db && currentPartyId) {
-      db.ref("parties/" + currentPartyId + "/members/" + playerId).remove();
-    }
+  function scheduleEmptyPartyDeletion(pid, deleteImmediately) {
+    if (!db || !pid) return;
+    db.ref("parties/" + pid + "/members").once("value").then(function (snap) {
+      if (snap.exists() && snap.numChildren() > 0) return;
+      if (deleteImmediately) {
+        db.ref("parties/" + pid).remove().catch(function () {});
+        return;
+      }
+      db.ref("parties/" + pid + "/meta/emptySince").set(firebase.database.ServerValue.TIMESTAMP).catch(function () {});
+      setTimeout(function () {
+        if (!db || !onlineModeEnabled) return;
+        db.ref("parties/" + pid + "/members").once("value").then(function (snap2) {
+          if (!snap2.exists() || snap2.numChildren() === 0) {
+            db.ref("parties/" + pid).remove().catch(function () {});
+          }
+        }).catch(function () {});
+      }, PARTY_EMPTY_DELETE_MS);
+    }).catch(function () {});
+  }
+
+  function leavePartyInternal(skipDbWrite, deleteNowIfEmpty) {
+    var leavingPid = currentPartyId;
+    var wasOwner = isCurrentPartyOwner();
+
+    if (partyTickInterval) { clearInterval(partyTickInterval); partyTickInterval = null; }
+    if (partyMembersRef) { partyMembersRef.off(); partyMembersRef = null; }
+    if (partyMetaRef) { partyMetaRef.off(); partyMetaRef = null; }
+    if (partyChatRef) { partyChatRef.off(); partyChatRef = null; }
+
     currentPartyId = null;
     currentPartyMembers = {};
+    currentPartyMeta = null;
+    partyChatMessages = [];
+    partyChatUnread = 0;
+
+    var pChatWin = document.getElementById("party-chat-window");
+    if (pChatWin && pChatWin.style.display === "block") closeModal("party-chat-window");
+
+    if (leavingPid && wasOwner) {
+      startPartyCreationCooldown();
+    }
+
+    if (!skipDbWrite && db && leavingPid) {
+      db.ref("parties/" + leavingPid + "/members/" + playerId).remove().then(function () {
+        scheduleEmptyPartyDeletion(leavingPid, Boolean(deleteNowIfEmpty));
+      }).catch(function () {});
+    }
+
     pushMyPresence(true);
     updatePartyPill();
     var fWin = document.getElementById("friends-list-window");
@@ -5203,13 +5776,15 @@
   }
 
   function pushMyPresence(force) {
-    if (!db || !isConnected) return;
+    if (!onlineModeEnabled || !db || !isConnected) return;
     if (window._isBannedPlayer || localStorage.getItem("my_game_auth_done") !== "true") return;
-    var px = (typeof playerGroup !== "undefined" && playerGroup) ? Number(playerGroup.position.x.toFixed(2)) : 0;
-    var py = (typeof playerGroup !== "undefined" && playerGroup) ? Number(playerGroup.position.y.toFixed(2)) : 0;
-    var dist = Math.floor(sessionDistance || 0);
+    var inParty = Boolean(currentPartyId);
+    var px = (inParty && typeof playerGroup !== "undefined" && playerGroup) ? Number(playerGroup.position.x.toFixed(2)) : 0;
+    var py = (inParty && typeof playerGroup !== "undefined" && playerGroup) ? Number(playerGroup.position.y.toFixed(2)) : 0;
+    var dist = inParty ? Math.floor(sessionDistance || 0) : 0;
+    var playingFlag = inParty ? Boolean(isPlaying) : false;
     var pidStr = currentPartyId || "";
-    var stateKey = [displayName, handle, equippedRope, currentMap, isPlaying, px, py, dist, userCoins, pidStr, Boolean(window._myVerified || window._myIsAdmin)].join("|");
+    var stateKey = [displayName, handle, equippedRope, currentMap, playingFlag, px, py, dist, pidStr, Boolean(window._myVerified || window._myIsAdmin)].join("|");
     if (!force && stateKey === lastPushKey) return;
     lastPushKey = stateKey;
 
@@ -5219,8 +5794,7 @@
       handle: handle || "username",
       rope: equippedRope || "basic",
       map: currentMap || "forest",
-      coins: userCoins || 0,
-      playing: Boolean(isPlaying),
+      playing: playingFlag,
       x: px,
       y: py,
       dist: dist,
@@ -5230,8 +5804,10 @@
     });
   }
 
-  // === 7. FIREBASE INITIALIZATION ===
+  // === 7. FIREBASE INITIALIZATION (ECONOMY MODE) ===
   function initFirebaseOnline() {
+    if (firebaseBooted) return;
+    firebaseBooted = true;
     var chain = Promise.resolve();
     if (!window.firebase) {
       chain = loadExternalScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js")
@@ -5244,17 +5820,30 @@
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       db = firebase.database();
 
+      if (!onlineModeEnabled) {
+        db.goOffline();
+        setStatusPill("&#9898;", "\u041e\u0444\u0444\u043b\u0430\u0439\u043d");
+        return;
+      }
+
       db.ref(".info/serverTimeOffset").on("value", function (snap) {
         serverTimeOffset = snap.val() || 0;
       });
 
       db.ref(".info/connected").on("value", function (snap) {
-        isConnected = Boolean(snap.val());
+        var conn = Boolean(snap.val());
+        if (!onlineModeEnabled) {
+          isConnected = false;
+          setStatusPill("&#9898;", "\u041e\u0444\u0444\u043b\u0430\u0439\u043d");
+          return;
+        }
+        isConnected = conn;
         if (isConnected) {
           db.ref("online/" + playerId).onDisconnect().remove();
           if (!window._isBannedPlayer && localStorage.getItem("my_game_auth_done") === "true") {
             syncMyUserDirectory();
             pushMyPresence(true);
+            cleanupStaleFriendChats();
           }
           if (displayName && displayName !== "\u0418\u0433\u0440\u043e\u043a") {
             claimUniqueKey("nicknames", displayName, null).catch(function () {});
@@ -5274,6 +5863,7 @@
 
       // Online players (counter + friend statuses + party 3D sync)
       db.ref("online").on("value", function (snap) {
+        if (!onlineModeEnabled) return;
         onlinePlayers = snap.val() || {};
         var aliveCount = 0;
         for (var id in onlinePlayers) {
@@ -5321,9 +5911,10 @@
         if (fWin && fWin.style.display === "block") renderFriendsModal();
       });
 
-      // Unread indicators for private friend chats
+      // Unread indicators for private friend chats + 24h auto-cleanup
       db.ref("friendChatsMeta/" + playerId).on("value", function (snap) {
         friendChatsMeta = snap.val() || {};
+        cleanupStaleFriendChats();
         if (activeChatFriendId) {
           var cWin = document.getElementById("friend-chat-window");
           if (cWin && cWin.style.display === "block") {
@@ -5335,9 +5926,15 @@
         if (fWin && fWin.style.display === "block") renderFriendsModal();
       });
 
-      setInterval(function () { pushMyPresence(false); }, 150);
-      setInterval(function () { pushMyPresence(true); }, 15000);
+      // Economy pings: fast coordinate sync ONLY during active party; idle heartbeat every 2 min
+      setInterval(function () {
+        if (onlineModeEnabled && currentPartyId) pushMyPresence(false);
+      }, 180);
+      setInterval(function () {
+        if (onlineModeEnabled) pushMyPresence(true);
+      }, ONLINE_HEARTBEAT_MS);
     }).catch(function () {
+      firebaseBooted = false;
       setStatusPill("&#9898;", "\u041e\u0444\u0444\u043b\u0430\u0439\u043d");
     });
   }
@@ -5469,18 +6066,126 @@
       renderSubsModal();
     },
 
-    openPartyChat: function () {
-      var others = [];
-      for (var uid in currentPartyMembers) {
-        if (Object.prototype.hasOwnProperty.call(currentPartyMembers, uid) && String(uid) !== String(playerId) && myFriends[uid]) {
-          others.push(String(uid));
+    toggleOnlineMode: function () {
+      if (offlineDisconnectTimer) {
+        clearTimeout(offlineDisconnectTimer);
+        offlineDisconnectTimer = null;
+      }
+      if (onlineModeEnabled) {
+        // Switch OFF (Economy offline mode)
+        onlineModeEnabled = false;
+        window._onlineModeEnabled = false;
+        localStorage.setItem(ONLINE_PREF_KEY, "false");
+        showBottomToast("\u26aa \u0421\u0435\u0439\u0447\u0430\u0441 \u0432\u044b \u043d\u0435 \u0432 \u043e\u043d\u043b\u0430\u0439\u043d\u0435", 2600);
+
+        if (currentPartyId) {
+          leavePartyInternal(false, true);
+        }
+        if (typeof window.syncAccountSaveToCloud === "function") {
+          window.syncAccountSaveToCloud(false);
+        }
+        if (db && isConnected) {
+          db.ref("online/" + playerId).remove().catch(function () {});
+        }
+        onlinePlayers = {};
+        incomingInvites = {};
+        for (var rid in remoteAvatars) {
+          if (Object.prototype.hasOwnProperty.call(remoteAvatars, rid)) removeRemoteAvatar(rid);
+        }
+        isConnected = false;
+        lastPushKey = "";
+        setStatusPill("&#9898;", "\u041e\u0444\u0444\u043b\u0430\u0439\u043d");
+        updateAllBadgesAndCounts();
+        offlineDisconnectTimer = setTimeout(function () {
+          if (!onlineModeEnabled && db) {
+            try { db.goOffline(); } catch (e) {}
+          }
+        }, 320);
+      } else {
+        // Switch ON
+        onlineModeEnabled = true;
+        window._onlineModeEnabled = true;
+        localStorage.setItem(ONLINE_PREF_KEY, "true");
+        showBottomToast("\ud83d\udfe2 \u0421\u0435\u0439\u0447\u0430\u0441 \u0432\u044b \u0432 \u043e\u043d\u043b\u0430\u0439\u043d\u0435", 2600);
+        setStatusPill("&#128993;", "\u041f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435...");
+        if (!firebaseBooted) {
+          initFirebaseOnline();
+        } else if (db) {
+          try { db.goOnline(); } catch (e) {}
         }
       }
-      if (others.length === 1) {
-        OnlineEngine.openFriendChat(others[0]);
-      } else {
+    },
+
+    openPartyChat: function () {
+      if (!currentPartyId) {
         OnlineEngine.openFriendsModal();
+        return;
       }
+      partyChatUnread = 0;
+      partyLastSeenChatTs = Date.now() + serverTimeOffset + 2000;
+      updatePartyPill();
+      renderPartyChatMessages();
+      openModal("party-chat-window");
+      setTimeout(function () {
+        var inp = document.getElementById("party-chat-input");
+        if (inp) inp.focus();
+      }, 150);
+    },
+
+    closePartyChat: function () {
+      closeModal("party-chat-window");
+    },
+
+    sendPartyChat: function () {
+      var inp = document.getElementById("party-chat-input");
+      if (!inp || !currentPartyId) return;
+      var text = inp.value.trim();
+      if (!text) return;
+      if (!db || !isConnected || !onlineModeEnabled) {
+        alert("\u041d\u0435\u0442 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043a \u043e\u043d\u043b\u0430\u0439\u043d\u0443.");
+        return;
+      }
+      var now = Date.now();
+      if (now - lastChatSendTs < 700) return;
+      lastChatSendTs = now;
+      inp.value = "";
+
+      var pid = currentPartyId;
+      var msgText = text.slice(0, 160);
+      db.ref("parties/" + pid + "/chat").push({
+        id: String(playerId),
+        name: displayName || "\u0418\u0433\u0440\u043e\u043a",
+        text: msgText,
+        ts: firebase.database.ServerValue.TIMESTAMP
+      }).then(function () {
+        trimPartyChat(pid);
+      }).catch(function () {});
+    },
+
+    extendParty: function () {
+      if (!currentPartyId || !db || !isConnected || !onlineModeEnabled) return;
+      if (!isCurrentPartyOwner()) {
+        alert("\u041f\u0440\u043e\u0434\u043b\u0438\u0442\u044c \u043f\u0430\u0442\u0438 \u043c\u043e\u0436\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0433\u043e \u0432\u043b\u0430\u0434\u0435\u043b\u0435\u0446!");
+        return;
+      }
+      if ((userCoins || 0) < PARTY_EXTEND_COST) {
+        alert("\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043c\u043e\u043d\u0435\u0442! \u041d\u0443\u0436\u043d\u043e " + PARTY_EXTEND_COST + " \ud83e\ude99.");
+        return;
+      }
+      if (!confirm("\u041f\u0440\u043e\u0434\u043b\u0438\u0442\u044c \u043f\u0430\u0442\u0438 \u043d\u0430 +30 \u043c\u0438\u043d\u0443\u0442 \u0437\u0430 " + PARTY_EXTEND_COST + " \ud83e\ude99?")) return;
+
+      addCoins(-PARTY_EXTEND_COST);
+      if (typeof window.syncAccountSaveToCloud === "function") window.syncAccountSaveToCloud(true);
+
+      var nowServer = Date.now() + serverTimeOffset;
+      var baseExp = (currentPartyMeta && currentPartyMeta.expiresAt) ? Math.max(nowServer, currentPartyMeta.expiresAt) : nowServer;
+      var nextExp = baseExp + PARTY_EXTEND_MS;
+      var pid = currentPartyId;
+      db.ref("parties/" + pid + "/meta/expiresAt").set(nextExp).then(function () {
+        partyWarned5Min = false;
+        pushPartySystemMessage(pid, "\u23f1\ufe0f \u0412\u043b\u0430\u0434\u0435\u043b\u0435\u0446 \u043f\u0440\u043e\u0434\u043b\u0438\u043b \u043f\u0430\u0442\u0438 \u043d\u0430 +30 \u043c\u0438\u043d!");
+        showBottomToast("\u23f1\ufe0f \u041f\u0430\u0442\u0438 \u043f\u0440\u043e\u0434\u043b\u0435\u043d\u043e \u043d\u0430 +30 \u043c\u0438\u043d!", 2600);
+      }).catch(function () {});
     },
 
     openFriendsModal: function () {
@@ -5489,6 +6194,10 @@
     },
 
     inviteFriendToGame: function (friendId) {
+      if (!onlineModeEnabled) {
+        alert("\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u043a\u043b\u044e\u0447\u0438 \u043e\u043d\u043b\u0430\u0439\u043d (\u0437\u0435\u043b\u0451\u043d\u0430\u044f \u043a\u043d\u043e\u043f\u043a\u0430 \u0440\u044f\u0434\u043e\u043c \u0441 \u043f\u043e\u0433\u043e\u0434\u043e\u0439)!");
+        return;
+      }
       if (!db || !isConnected) {
         alert("\u041d\u0435\u0442 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443.");
         return;
@@ -5500,29 +6209,70 @@
         return;
       }
 
-      var pid = currentPartyId || ("party_" + playerId + "_" + Date.now());
-      joinParty(pid);
+      var sendInvite = function (pid) {
+        db.ref("gameInvites/" + fid + "/" + playerId).set({
+          fromId: String(playerId),
+          fromName: displayName || "\u0418\u0433\u0440\u043e\u043a",
+          partyId: pid,
+          map: currentMap || "forest",
+          ts: firebase.database.ServerValue.TIMESTAMP
+        }).then(function () {
+          var fInfo = getFreshUserInfo(fid, myFriends[fid].name, "");
+          alert("\u041f\u0440\u0438\u0433\u043b\u0430\u0448\u0435\u043d\u0438\u0435 \u0432 \u043f\u0430\u0442\u0438 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e \u0434\u0440\u0443\u0433\u0443 " + fInfo.name + "!");
+        });
+      };
 
-      db.ref("gameInvites/" + fid + "/" + playerId).set({
-        fromId: String(playerId),
-        fromName: displayName || "\u0418\u0433\u0440\u043e\u043a",
-        partyId: pid,
-        map: currentMap || "forest",
-        ts: firebase.database.ServerValue.TIMESTAMP
-      }).then(function () {
-        var fInfo = getFreshUserInfo(fid, myFriends[fid].name, "");
-        alert("\u041f\u0440\u0438\u0433\u043b\u0430\u0448\u0435\u043d\u0438\u0435 \u0432 \u0441\u043e\u0432\u043c\u0435\u0441\u0442\u043d\u0443\u044e \u0438\u0433\u0440\u0443 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e \u0434\u0440\u0443\u0433\u0443 " + fInfo.name + "!");
+      if (currentPartyId) {
+        sendInvite(currentPartyId);
+        return;
+      }
+
+      // Creating a brand new party -> check local cooldown!
+      var cdLeft = getRemainingPartyCooldownMs();
+      if (cdLeft > 0) {
+        alert("\u23f3 \u0421\u043e\u0437\u0434\u0430\u0442\u044c \u043d\u043e\u0432\u043e\u0435 \u043f\u0430\u0442\u0438 \u043c\u043e\u0436\u043d\u043e \u0447\u0435\u0440\u0435\u0437 " + formatDurationRu(cdLeft) + ".\n\n\u041a\u0443\u043b\u0434\u0430\u0443\u043d \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u043a\u0440\u044b\u0442\u0438\u044f \u043f\u0430\u0442\u0438:\n\u2022 \u0411\u0435\u0437 \u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0438 \u2014 2 \u0447\n\u2022 \u0423\u0447\u0430\u0441\u0442\u043d\u0438\u043a \u2014 1 \u0447 30 \u043c\u0438\u043d\n\u2022 \u0421\u043f\u043e\u043d\u0441\u043e\u0440 \u2014 1 \u0447\n\u2022 \u042d\u043b\u0438\u0442\u0430 \u2014 30 \u043c\u0438\u043d\n\n(\u0412\u0441\u0442\u0443\u043f\u0430\u0442\u044c \u0432 \u043f\u0430\u0442\u0438 \u0434\u0440\u0443\u0437\u0435\u0439 \u043c\u043e\u0436\u043d\u043e \u0431\u0435\u0437 \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d\u0438\u0439!)");
+        return;
+      }
+
+      var newPid = "party_" + playerId + "_" + Date.now();
+      var nowServer = Date.now() + serverTimeOffset;
+      var metaObj = {
+        ownerId: String(playerId),
+        ownerName: displayName || "\u0418\u0433\u0440\u043e\u043a",
+        createdAt: firebase.database.ServerValue.TIMESTAMP,
+        expiresAt: nowServer + PARTY_DURATION_MS
+      };
+
+      cleanupAbandonedParties();
+      db.ref("parties/" + newPid + "/meta").set(metaObj).then(function () {
+        currentPartyMeta = { ownerId: metaObj.ownerId, ownerName: metaObj.ownerName, expiresAt: metaObj.expiresAt };
+        joinParty(newPid);
+        sendInvite(newPid);
+      }).catch(function () {
+        alert("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0437\u0434\u0430\u0442\u044c \u043f\u0430\u0442\u0438.");
       });
     },
 
     acceptGameInvite: function (fromId) {
-      if (!db || !isConnected) return;
+      if (!db || !isConnected || !onlineModeEnabled) return;
       var fid = String(fromId);
       var inv = incomingInvites[fid];
       if (!inv || !inv.partyId) return;
+      var targetPid = String(inv.partyId);
       db.ref("gameInvites/" + playerId + "/" + fid).remove();
-      joinParty(inv.partyId);
-      closeAllModals();
+
+      db.ref("parties/" + targetPid + "/meta").once("value").then(function (snap) {
+        var meta = snap.val();
+        var nowServer = Date.now() + serverTimeOffset;
+        if (!meta || (meta.expiresAt && nowServer >= meta.expiresAt)) {
+          if (meta) db.ref("parties/" + targetPid).remove().catch(function () {});
+          alert("\u042d\u0442\u043e \u043f\u0430\u0442\u0438 \u0443\u0436\u0435 \u0437\u0430\u043a\u0440\u044b\u043b\u043e\u0441\u044c!");
+          return;
+        }
+        currentPartyMeta = meta;
+        joinParty(targetPid);
+        closeAllModals();
+      }).catch(function () {});
     },
 
     declineGameInvite: function (fromId) {
@@ -5541,10 +6291,14 @@
     },
 
     leaveParty: function () {
-      leavePartyInternal();
+      leavePartyInternal(false, false);
     },
 
     openFriendChat: function (friendId) {
+      if (!onlineModeEnabled) {
+        alert("\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u043a\u043b\u044e\u0447\u0438 \u043e\u043d\u043b\u0430\u0439\u043d (\u0437\u0435\u043b\u0451\u043d\u0430\u044f \u043a\u043d\u043e\u043f\u043a\u0430 \u0440\u044f\u0434\u043e\u043c \u0441 \u043f\u043e\u0433\u043e\u0434\u043e\u0439)!");
+        return;
+      }
       if (!db || !isConnected) {
         alert("\u041d\u0435\u0442 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443.");
         return;
@@ -5572,6 +6326,13 @@
           if (Object.prototype.hasOwnProperty.call(val, k)) list.push(val[k]);
         }
         list.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+        // Auto-cleanup if newest message is older than 24 hours
+        var nowServer = Date.now() + serverTimeOffset;
+        if (list.length > 0 && list[list.length - 1].ts && (nowServer - list[list.length - 1].ts > CHAT_TTL_MS)) {
+          db.ref("friendChats/" + chatId + "/messages").remove().catch(function () {});
+          db.ref("friendChatsMeta/" + playerId + "/" + fid).remove().catch(function () {});
+          list = [];
+        }
         activeChatMessages = list;
         renderFriendChatMessages();
         markFriendChatRead(fid);
@@ -5655,8 +6416,13 @@
   function bootOnline() {
     try {
       setupUI();
+      readPartyCdFromIdb();
       updateAllBadgesAndCounts();
-      initFirebaseOnline();
+      if (onlineModeEnabled) {
+        initFirebaseOnline();
+      } else {
+        setStatusPill("&#9898;", "\u041e\u0444\u0444\u043b\u0430\u0439\u043d");
+      }
       animateRemoteAvatars();
     } catch (e) {}
   }
@@ -5855,6 +6621,7 @@
   .admin-btn.neutral { background: #64748b; flex: 0 0 auto; min-width: 36px; }
   .admin-btn.verify { background: linear-gradient(180deg, #3498db, #0984e3); }
   .admin-btn.unban { background: linear-gradient(180deg, #00b894, #00a885); }
+  .admin-btn.coins { background: linear-gradient(180deg, #f39c12, #d35400); }
 
   body.snow-theme .auth-card {
     background: linear-gradient(180deg, #ffffff 0%, #eaf6ff 100%);
@@ -6276,15 +7043,23 @@
     }
   }
 
-  function syncAccountSaveToCloud() {
+  var lastSyncedSaveJson = "";
+  function syncAccountSaveToCloud(force) {
     if (window._isBannedPlayer) return;
     if (localStorage.getItem(AUTH_DONE_KEY) !== "true") return;
+    if (!force && window._onlineModeEnabled === false) return;
     var hdl = localStorage.getItem(AUTH_HANDLE_KEY) || handle;
     var key = sanitizeAuthKey(hdl);
     var db = getDbSafe();
     if (!db || !key || typeof buildSaveObject !== "function") return;
-    db.ref("accounts/" + key + "/saveData").set(buildSaveObject()).catch(function () {});
+    var saveObj = buildSaveObject();
+    var snapStr = "";
+    try { snapStr = JSON.stringify(saveObj); } catch (e) {}
+    if (!force && snapStr && snapStr === lastSyncedSaveJson) return;
+    lastSyncedSaveJson = snapStr;
+    db.ref("accounts/" + key + "/saveData").set(saveObj).catch(function () {});
   }
+  window.syncAccountSaveToCloud = syncAccountSaveToCloud;
 
   function updateOwnVerifiedBadgeUI() {
     var suffix = (window._myVerified || window._myIsAdmin) ? " \u2705" : "";
@@ -6431,13 +7206,47 @@
     }, 4500);
   }
 
-  // === 4. LIVE FIREBASE WATCHERS (BAN + ADMIN STATUS + PENDING) ===
+  // === 4. LIVE FIREBASE WATCHERS (BAN + ADMIN STATUS + GIFTS + PENDING) ===
+  var giftWatcherAttached = false;
+  var processedGiftKeys = {};
+  function attachMyGiftsWatcher(db) {
+    if (giftWatcherAttached || !db || typeof playerId === "undefined" || !playerId) return;
+    if (localStorage.getItem(AUTH_DONE_KEY) !== "true") return;
+    giftWatcherAttached = true;
+    db.ref("gifts/" + playerId).on("child_added", function (snap) {
+      var gk = snap.key;
+      if (!gk || processedGiftKeys[gk]) return;
+      processedGiftKeys[gk] = true;
+      var claimedGift = null;
+      snap.ref.transaction(function (cur) {
+        if (!cur) return;
+        claimedGift = cur;
+        return null;
+      }, function (err, committed) {
+        if (err || !committed || !claimedGift) return;
+        var amount = parseInt(claimedGift.amount, 10) || 0;
+        if (amount === 0) return;
+        if (typeof addCoins === "function") {
+          var actualDelta = (typeof userCoins === "number" && (userCoins + amount < 0)) ? -userCoins : amount;
+          addCoins(actualDelta);
+          syncAccountSaveToCloud(true);
+        }
+        var msg = amount > 0
+          ? ("\ud83c\udf81 \u0410\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440 \u043d\u0430\u0447\u0438\u0441\u043b\u0438\u043b \u0442\u0435\u0431\u0435 +" + amount + " \ud83e\ude99!")
+          : ("\ud83d\udcb0 \u0410\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440 \u0438\u0437\u043c\u0435\u043d\u0438\u043b \u0442\u0432\u043e\u0439 \u0431\u0430\u043b\u0430\u043d\u0441 \u043d\u0430 " + amount + " \ud83e\ude99.");
+        if (typeof window._showBottomToast === "function") window._showBottomToast(msg, 3800);
+        setTimeout(function () { alert(msg); }, 250);
+      });
+    });
+  }
+
   function startSecurityAndRoleWatchers() {
     var db = getDbSafe();
     if (!db) {
-      setTimeout(startSecurityAndRoleWatchers, 500);
+      setTimeout(startSecurityAndRoleWatchers, 1200);
       return;
     }
+    attachMyGiftsWatcher(db);
 
     // Re-attach pending watcher if waiting
     if (authMode === "pending" && localStorage.getItem(PENDING_SLOT_KEY)) {
@@ -6667,13 +7476,20 @@
         pn.textContent = (acc.displayName || ak) + (isVer || isAdm ? " \u2705" : "") + (isAdm ? " \ud83d\udc51" : "");
         var ph = document.createElement("div");
         ph.style.cssText = "font-size:12px;color:#64748b;";
-        ph.textContent = "@" + (acc.handle || ak) + " \u2022 ID " + (acc.id || "");
+        var accCoins = (acc.saveData && typeof acc.saveData.coins === "number") ? acc.saveData.coins : 0;
+        ph.textContent = "@" + (acc.handle || ak) + " \u2022 ID " + (acc.id || "") + " \u2022 " + accCoins + " \ud83e\ude99";
         pLeft.appendChild(pn);
         pLeft.appendChild(ph);
         pTop.appendChild(pLeft);
 
         var pRow = document.createElement("div");
         pRow.className = "admin-btn-row";
+
+        var bCoins = document.createElement("button");
+        bCoins.className = "admin-btn coins";
+        bCoins.textContent = "\ud83e\ude99 \u041c\u043e\u043d\u0435\u0442\u044b";
+        bCoins.setAttribute("onclick", "AdminEngine.giveCoins('" + ak.replace(/'/g, "") + "')");
+        pRow.appendChild(bCoins);
 
         var bVer = document.createElement("button");
         bVer.className = "admin-btn verify";
@@ -6850,6 +7666,34 @@
       }
       db.ref().update(updates).catch(function () {
         alert("\u041e\u0448\u0438\u0431\u043a\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u0438\u044f \u0437\u0430\u044f\u0432\u043a\u0438.");
+      });
+    },
+
+    giveCoins: function (accKey) {
+      if (!window._myIsAdmin) return;
+      var db = getDbSafe();
+      var acc = adminAccountsMap[accKey];
+      if (!db || !acc || !acc.id) return;
+      var raw = prompt("\u0421\u043a\u043e\u043b\u044c\u043a\u043e \u043c\u043e\u043d\u0435\u0442 \u043d\u0430\u0447\u0438\u0441\u043b\u0438\u0442\u044c \u0438\u0433\u0440\u043e\u043a\u0443 " + (acc.displayName || acc.handle || accKey) + " (@" + (acc.handle || accKey) + ")?\n(\u041c\u043e\u0436\u043d\u043e \u0432\u0432\u0435\u0441\u0442\u0438 \u043c\u0438\u043d\u0443\u0441, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 -100, \u0447\u0442\u043e\u0431\u044b \u0441\u043f\u0438\u0441\u0430\u0442\u044c):", "500");
+      if (raw === null) return;
+      var delta = parseInt(String(raw).trim(), 10);
+      if (isNaN(delta) || delta === 0) {
+        alert("\u0412\u0432\u0435\u0434\u0438 \u0446\u0435\u043b\u043e\u0435 \u0447\u0438\u0441\u043b\u043e, \u043e\u0442\u043b\u0438\u0447\u043d\u043e\u0435 \u043e\u0442 \u043d\u0443\u043b\u044f.");
+        return;
+      }
+      if (delta > 10000000 || delta < -10000000) {
+        alert("\u0421\u043b\u0438\u0448\u043a\u043e\u043c \u0431\u043e\u043b\u044c\u0448\u043e\u0435 \u0447\u0438\u0441\u043b\u043e!");
+        return;
+      }
+      db.ref("gifts/" + acc.id).push({
+        amount: delta,
+        from: displayName || "\u0410\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440",
+        ts: firebase.database.ServerValue.TIMESTAMP
+      }).then(function () {
+        var sign = delta > 0 ? "+" : "";
+        alert("\u2705 \u041e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e " + sign + delta + " \ud83e\ude99 \u0438\u0433\u0440\u043e\u043a\u0443 " + (acc.displayName || acc.handle || accKey) + "!\n\u041c\u043e\u043d\u0435\u0442\u044b \u0437\u0430\u0447\u0438\u0441\u043b\u044f\u0442\u0441\u044f \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438, \u043a\u0430\u043a \u0442\u043e\u043b\u044c\u043a\u043e \u0438\u0433\u0440\u043e\u043a \u043e\u043a\u0430\u0436\u0435\u0442\u0441\u044f \u0432 \u043e\u043d\u043b\u0430\u0439\u043d\u0435.");
+      }).catch(function () {
+        alert("\u041e\u0448\u0438\u0431\u043a\u0430 \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0438 \u043c\u043e\u043d\u0435\u0442.");
       });
     },
 
