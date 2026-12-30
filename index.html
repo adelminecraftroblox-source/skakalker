@@ -28,6 +28,15 @@
     }
     .coin-icon { width: 24px; height: 24px; background: radial-gradient(circle at 30% 30%, #fff3b0 0%, #ffd700 45%, #d97706 100%); border-radius: 50%; border: 2px solid #92400e; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: #78350f; flex-shrink: 0; box-shadow: inset 0 1px 2px rgba(255,255,255,0.8); }
     #coins-display { color: #ffd700; font-size: 20px; font-weight: 800; min-width: 20px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+    #coins-refresh-btn {
+      background: rgba(255, 255, 255, 0.18); border: 1.5px solid rgba(255, 215, 0, 0.6);
+      color: #fff; border-radius: 50%; width: 26px; height: 26px; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; cursor: pointer; flex-shrink: 0; transition: transform 0.2s, background 0.15s;
+    }
+    #coins-refresh-btn:active { transform: scale(0.88); }
+    #coins-refresh-btn.spinning { animation: spin 0.7s linear infinite; }
+    body.snow-theme #coins-refresh-btn { background: rgba(9, 132, 227, 0.15); border-color: #74b9ff; color: #0984e3; }
 
     #weather-btn { position: absolute; top: calc(max(16px, env(safe-area-inset-top)) + 54px); left: 16px; background: rgba(255, 255, 255, 0.25); border: 2px solid rgba(255,255,255,0.85); border-radius: 16px; padding: 10px; cursor: pointer; font-size: 24px; box-shadow: 0 6px 16px rgba(0,0,0,0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform 0.12s, background 0.2s; line-height: 1; }
     #weather-btn:active { transform: scale(0.9); }
@@ -415,7 +424,7 @@
   <div id="game-canvas-container"></div>
 
   <div id="ui-layer">
-    <div id="coins-panel"><div class="coin-icon">₽</div><div id="coins-display">0</div></div>
+    <div id="coins-panel"><div class="coin-icon">₽</div><div id="coins-display">0</div><button id="coins-refresh-btn" class="hide-in-game" onclick="OnlineEngine.refreshCoinsFromCloud()" title="Обновить баланс из облака">🔄</button></div>
 
     <button id="weather-btn" class="hide-in-game" onclick="handleWeatherClick()">☁️</button>
     <button id="online-toggle-btn" class="hide-in-game" onclick="OnlineEngine.toggleOnlineMode()" title="Онлайн / Оффлайн"><span class="online-toggle-dot"></span></button>
@@ -433,7 +442,7 @@
       <button class="square-btn" onclick="openModal('settings-window'); backToSettingsMain();">⚙️</button>
     </div>
 
-    <button id="update-btn" class="hide-in-game" onclick="openModal('update-window')">❗️ v<span class="game-version-text">1.4.1</span></button>
+    <button id="update-btn" class="hide-in-game" onclick="openModal('update-window')">❗️ v<span class="game-version-text">1.4.2</span></button>
 
     <div id="play-wrapper" class="hide-in-game">
       <button id="play-btn" onclick="startGame()">ИГРАТЬ</button>
@@ -493,6 +502,7 @@
         <div class="list-item" id="inv-item-leaf" style="display:none;"><span class="item-title" style="color:#27ae60;">Листочек 🍃</span><button class="action-btn" id="inv-leaf" onclick="equipRope('leaf')">Надеть</button></div>
         <div class="list-item" id="inv-item-flower" style="display:none;"><span class="item-title" style="color:#e84393;">Цветочек 🌸</span><button class="action-btn" id="inv-flower" onclick="equipRope('flower')">Надеть</button></div>
         <div class="list-item" id="inv-item-daisy" style="display:none;"><span class="item-title" style="color:#f1c40f;">Ромашка 🌼</span><button class="action-btn" id="inv-daisy" onclick="equipRope('daisy')">Надеть</button></div>
+        <div class="list-item" id="inv-item-dragon" style="display:none;"><span class="item-title" style="color:#c0392b;">Дракон 🐉</span><button class="action-btn" id="inv-dragon" onclick="equipRope('dragon')">Надеть</button></div>
         <div class="list-item" id="inv-item-lava" style="display:none;"><span class="item-title">Лава</span><button class="action-btn" id="inv-lava" onclick="equipRope('lava')">Надеть</button></div>
         <div class="list-item" id="inv-item-elytra" style="display:none;"><span class="item-title">Элитра</span><button class="action-btn" id="inv-elytra" onclick="equipRope('elytra')">Надеть</button></div>
         <div class="list-item" id="inv-item-sponsor" style="display:none;">
@@ -537,6 +547,7 @@
         <div class="list-item"><div class="item-info"><span class="item-title" style="color:#27ae60;">Листочек 🍃</span></div><button class="action-btn" id="btn-buy-leaf"></button></div>
         <div class="list-item"><div class="item-info"><span class="item-title" style="color:#e84393;">Цветочек 🌸</span></div><button class="action-btn" id="btn-buy-flower"></button></div>
         <div class="list-item"><div class="item-info"><span class="item-title" style="color:#f1c40f;">Ромашка 🌼</span></div><button class="action-btn" id="btn-buy-daisy"></button></div>
+        <div class="list-item"><div class="item-info"><span class="item-title" style="color:#c0392b;">Дракон 🐉</span></div><button class="action-btn" id="btn-buy-dragon"></button></div>
         <div class="list-item"><div class="item-info"><span class="item-title">Лава</span></div><button class="action-btn" id="btn-buy-lava"></button></div>
         <div class="list-item"><div class="item-info"><span class="item-title">Элитра ✨</span></div><button class="action-btn" id="btn-buy-elytra"></button></div>
       </div>
@@ -650,8 +661,11 @@
 
     <!-- ОБНОВЛЕНИЕ -->
     <div id="update-window" class="modal-window common-window">
-      <h2 style="margin-top:0" id="update-window-title">Обновление 1.4.1 🔑🎉</h2>
+      <h2 style="margin-top:0" id="update-window-title">Обновление 1.4.2 🐉🤝</h2>
       <div id="update-window-body" style="text-align:left; font-size: 14px; line-height: 1.45;">
+        🐉 <b>Новая скакалка «Дракон» (1500 🪙):</b> Огненно-чешуйчатая 3D-скакалка уже в магазине и в трейдах!<br><br>
+        🛠️ <b>Исправлен баг с мгновенным закрытием Пати:</b> Комната и участник теперь создаются одним экономным запросом, свежие пати защищены от раннего удаления, а залипший 2-часовой кулдаун сброшен.<br><br>
+        🔄 <b>Кнопка обновления баланса рядом с монетами:</b> Нажми «🔄», чтобы подтянуть свежие монеты с другого устройства (ПК/телефон) за один микро-запрос. После забега и покупок баланс сразу сохраняется в облако.<br><br>
         🔑 <b>Смена пароля в настройках:</b> Зайди в <b>⚙️ → Данные аккаунта → Изменить пароль</b>, введи новый пароль дважды и сохрани его прямо в базе данных.<br><br>
         🎉 <b>Новогодний промокод New2027:</b> Ввод доступен до <b>31 декабря 2026, 00:00</b>! Даёт сразу <b>+1000 🪙</b>, открывает всё в наличии в магазине и снижает цену подписки <b>«Элита» до 2500 🪙</b> (акция действует до 2 января 2027).<br><br>
         🟢 <b>Кнопка «Онлайн / Оффлайн» рядом с погодой:</b> Переключай режим в одно нажатие! В оффлайне база полностью отключается (0 байт трафика), а внизу экрана всегда показывается статус.<br><br>
@@ -740,7 +754,7 @@
       <!-- РАЗДЕЛ ОБНОВЛЕНИЙ (OTA) -->
       <div id="settings-updates">
         <h2 style="margin-top:0; margin-bottom:8px;">Обновления 🔄</h2>
-        <div class="ota-version-badge">Версия игры: v<span class="game-version-text">1.4.1</span></div>
+        <div class="ota-version-badge">Версия игры: v<span class="game-version-text">1.4.2</span></div>
         <p style="font-size:12px; color:#666; margin:0 0 10px 0; text-align:left;">
           Вставь зашифрованный код обновления (<b>OTA1:...</b>), чтобы установить новые функции или исправить ошибки прямо внутри игры.
         </p>
@@ -860,7 +874,7 @@
       try { return JSON.parse(str); } catch (e) { return fallback; }
     }
 
-    const GAME_BASE_VERSION = '1.4.1';
+    const GAME_BASE_VERSION = '1.4.2';
     let currentGameVersion = GAME_BASE_VERSION;
     let graphicsQuality = localStorage.getItem('my_game_gfx_quality') || 'high';
 
@@ -920,6 +934,7 @@
     let ownedLeaf = localStorage.getItem('my_game_leaf_rope') === 'true';
     let ownedFlower = localStorage.getItem('my_game_flower_rope') === 'true';
     let ownedDaisy = localStorage.getItem('my_game_daisy_rope') === 'true';
+    let ownedDragon = localStorage.getItem('my_game_dragon_rope') === 'true';
     let ownedLava = localStorage.getItem('my_game_lava_rope') === 'true';
     let ownedElytra = localStorage.getItem('my_game_elytra_rope') === 'true';
     let ownedSponsorRope = localStorage.getItem('my_game_sponsor_rope') === 'true';
@@ -975,6 +990,7 @@
         if (Math.random() < 0.5 || force) newStock.push('leaf');
         if (Math.random() < 0.4 || force) newStock.push('flower');
         if (Math.random() < 0.4 || force) newStock.push('daisy');
+        if (Math.random() < 0.55 || force) newStock.push('dragon');
         if (Math.random() < 0.4) newStock.push('lava');
         if (Math.random() < 0.25) newStock.push('elytra');
 
@@ -997,6 +1013,13 @@
       localStorage.setItem('my_game_update_v120_release', 'true');
     } else {
       checkAndRefreshShop();
+    }
+    if (!localStorage.getItem('my_game_v142_dragon_stock')) {
+      if (Array.isArray(shopStock) && !shopStock.includes('dragon')) {
+        shopStock.push('dragon');
+        localStorage.setItem('my_game_shop_stock', JSON.stringify(shopStock));
+      }
+      localStorage.setItem('my_game_v142_dragon_stock', 'true');
     }
 
     // === РАЗНООБРАЗНЫЕ ЕЖЕДНЕВНЫЕ ЗАДАНИЯ ===
@@ -1543,6 +1566,7 @@
       setupShopItem('btn-buy-leaf', 'leaf', 2000, ownedLeaf);
       setupShopItem('btn-buy-flower', 'flower', 2500, ownedFlower);
       setupShopItem('btn-buy-daisy', 'daisy', 3000, ownedDaisy);
+      setupShopItem('btn-buy-dragon', 'dragon', 1500, ownedDragon);
       setupShopItem('btn-buy-lava', 'lava', 1000, ownedLava);
       setupShopItem('btn-buy-elytra', 'elytra', 2000, ownedElytra);
 
@@ -1646,8 +1670,10 @@
         if(type==='leaf') { ownedLeaf=true; localStorage.setItem('my_game_leaf_rope','true'); }
         if(type==='flower') { ownedFlower=true; localStorage.setItem('my_game_flower_rope','true'); }
         if(type==='daisy') { ownedDaisy=true; localStorage.setItem('my_game_daisy_rope','true'); }
+        if(type==='dragon') { ownedDragon=true; localStorage.setItem('my_game_dragon_rope','true'); }
         if(type==='lava') { ownedLava=true; localStorage.setItem('my_game_lava_rope','true'); }
         if(type==='elytra') { ownedElytra=true; localStorage.setItem('my_game_elytra_rope','true'); }
+        if (typeof window.syncAccountSaveToCloud === 'function' && window._onlineModeEnabled !== false) window.syncAccountSaveToCloud(true);
         openShop();
       } else alert("Недостаточно монет!");
     }
@@ -1689,12 +1715,13 @@
       document.getElementById('inv-item-leaf').style.display = ownedLeaf ? 'flex' : 'none';
       document.getElementById('inv-item-flower').style.display = ownedFlower ? 'flex' : 'none';
       document.getElementById('inv-item-daisy').style.display = ownedDaisy ? 'flex' : 'none';
+      document.getElementById('inv-item-dragon').style.display = ownedDragon ? 'flex' : 'none';
       document.getElementById('inv-item-lava').style.display = ownedLava ? 'flex' : 'none';
       document.getElementById('inv-item-elytra').style.display = ownedElytra ? 'flex' : 'none';
       document.getElementById('inv-item-sponsor').style.display = ownedSponsorRope ? 'flex' : 'none';
       document.getElementById('inv-item-elite').style.display = ownedEliteRope ? 'flex' : 'none';
 
-      document.getElementById('inv-empty-msg').style.display = (!ownedGood && !ownedColor && !ownedHalloween && !ownedChristmas && !ownedSki && !ownedList && !ownedOak && !ownedMercedes && !ownedLeaf && !ownedFlower && !ownedDaisy && !ownedLava && !ownedElytra && !ownedSponsorRope && !ownedEliteRope) ? 'block' : 'none';
+      document.getElementById('inv-empty-msg').style.display = (!ownedGood && !ownedColor && !ownedHalloween && !ownedChristmas && !ownedSki && !ownedList && !ownedOak && !ownedMercedes && !ownedLeaf && !ownedFlower && !ownedDaisy && !ownedDragon && !ownedLava && !ownedElytra && !ownedSponsorRope && !ownedEliteRope) ? 'block' : 'none';
       updateInventoryButtons();
       updateInventoryPowersUI();
       openModal('inventory-window');
@@ -1704,7 +1731,7 @@
       let map = {
         basic: 'inv-basic', good: 'inv-good', color: 'inv-color', halloween: 'inv-halloween',
         christmas: 'inv-christmas', ski: 'inv-ski', list: 'inv-list', oak: 'inv-oak', mercedes: 'inv-mercedes', leaf: 'inv-leaf', flower: 'inv-flower',
-        daisy: 'inv-daisy', lava: 'inv-lava', elytra: 'inv-elytra', sponsor: 'inv-sponsor'
+        daisy: 'inv-daisy', dragon: 'inv-dragon', lava: 'inv-lava', elytra: 'inv-elytra', sponsor: 'inv-sponsor'
       };
       for (let key in map) {
         let el = document.getElementById(map[key]);
@@ -1802,7 +1829,7 @@
         ropes: {
           good: ownedGood, color: ownedColor, halloween: ownedHalloween, christmas: ownedChristmas, ski: ownedSki, list: ownedList, oak: ownedOak,
           mercedes: ownedMercedes, leaf: ownedLeaf, flower: ownedFlower,
-          daisy: ownedDaisy, lava: ownedLava, elytra: ownedElytra,
+          daisy: ownedDaisy, dragon: ownedDragon, lava: ownedLava, elytra: ownedElytra,
           sponsor: ownedSponsorRope, elite: ownedEliteRope,
           eliteFrozen: eliteFrozen, eliteFreezeEnd: eliteFreezeEnd
         },
@@ -1851,6 +1878,7 @@
           localStorage.setItem('my_game_leaf_rope', data.ropes.leaf ? 'true' : 'false');
           localStorage.setItem('my_game_flower_rope', data.ropes.flower ? 'true' : 'false');
           localStorage.setItem('my_game_daisy_rope', data.ropes.daisy ? 'true' : 'false');
+          localStorage.setItem('my_game_dragon_rope', data.ropes.dragon ? 'true' : 'false');
           localStorage.setItem('my_game_lava_rope', data.ropes.lava ? 'true' : 'false');
           localStorage.setItem('my_game_elytra_rope', data.ropes.elytra ? 'true' : 'false');
           localStorage.setItem('my_game_sponsor_rope', data.ropes.sponsor ? 'true' : 'false');
@@ -1906,7 +1934,7 @@
           good: ownedGood, color: ownedColor, halloween: ownedHalloween, christmas: ownedChristmas,
           ski: ownedSki, list: ownedList, oak: ownedOak,
           mercedes: ownedMercedes, leaf: ownedLeaf, flower: ownedFlower,
-          daisy: ownedDaisy, lava: ownedLava, elytra: ownedElytra,
+          daisy: ownedDaisy, dragon: ownedDragon, lava: ownedLava, elytra: ownedElytra,
           sponsor: ownedSponsorRope, elite: ownedEliteRope,
           eliteFrozen: eliteFrozen, eliteFreezeEnd: eliteFreezeEnd
         },
@@ -1957,7 +1985,7 @@
           if (data.promoChristmas2027) localStorage.setItem('my_game_promo_christmas2027', 'true');
           if (data.promoNew2027) localStorage.setItem('my_game_promo_new2027', 'true');
           if (data.ropes) {
-            for (let k of ['good','color','halloween','christmas','ski','list','oak','mercedes','leaf','flower','daisy','lava','elytra','sponsor','elite']) {
+            for (let k of ['good','color','halloween','christmas','ski','list','oak','mercedes','leaf','flower','daisy','dragon','lava','elytra','sponsor','elite']) {
               localStorage.setItem('my_game_' + k + '_rope', data.ropes[k] ? 'true' : 'false');
             }
             localStorage.setItem('my_game_elite_frozen', data.ropes.eliteFrozen ? 'true' : 'false');
@@ -2246,7 +2274,7 @@
     let lastElytraJumpTime = 0;
 
     // Процедурные текстуры и общие геометрии/материалы (без утечек памяти!)
-    let staticRainbowTexture = null, staticChristmasTexture = null, staticSkiTexture = null;
+    let staticRainbowTexture = null, staticChristmasTexture = null, staticSkiTexture = null, staticDragonTexture = null;
     let texGrass = null, texDirt = null, texAsphalt = null, texSidewalk = null, texSnowGround = null, texSnowPath = null, texBuilding = null;
     const sharedGeo = {};
     const sharedMat = {};
@@ -2279,6 +2307,27 @@
       ctx.fillStyle = '#ff4757'; ctx.fillRect(88, 0, 40, 16);
       staticSkiTexture = new THREE.CanvasTexture(c);
       staticSkiTexture.wrapS = THREE.RepeatWrapping; staticSkiTexture.wrapT = THREE.RepeatWrapping; staticSkiTexture.repeat.set(5, 1);
+    }
+
+    function createDragonTexture() {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 16;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 128, 0);
+      grad.addColorStop(0, '#7b0000');
+      grad.addColorStop(0.3, '#e74c3c');
+      grad.addColorStop(0.55, '#f39c12');
+      grad.addColorStop(0.75, '#ffd700');
+      grad.addColorStop(1, '#7b0000');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 16);
+      ctx.fillStyle = 'rgba(20, 10, 10, 0.45)';
+      for (let x = 0; x < 128; x += 16) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0); ctx.lineTo(x + 8, 8); ctx.lineTo(x, 16);
+        ctx.fill();
+      }
+      staticDragonTexture = new THREE.CanvasTexture(c);
+      staticDragonTexture.wrapS = THREE.RepeatWrapping; staticDragonTexture.wrapT = THREE.RepeatWrapping; staticDragonTexture.repeat.set(6, 1);
     }
 
     function createEnvironmentTextures() {
@@ -2895,6 +2944,7 @@
       if(equippedRope === 'leaf') { ropeMesh.material.color.setHex(0x2ecc71); ropeMesh.material.emissive.setHex(0x004400); }
       if(equippedRope === 'flower') { ropeMesh.material.color.setHex(0xff69b4); ropeMesh.material.emissive.setHex(0x550022); }
       if(equippedRope === 'daisy') { ropeMesh.material.color.setHex(0xffffff); ropeMesh.material.emissive.setHex(0x998800); }
+      if(equippedRope === 'dragon') { if(!staticDragonTexture) createDragonTexture(); ropeMesh.material.map = staticDragonTexture; ropeMesh.material.color.setHex(0xffffff); ropeMesh.material.metalness = 0.55; ropeMesh.material.emissive.setHex(0x661100); }
       if(equippedRope === 'lava') { ropeMesh.material.color.setHex(0xff3b30); ropeMesh.material.emissive.setHex(0xaa1100); }
       if(equippedRope === 'elytra') { ropeMesh.material.color.setHex(0x9b59b6); ropeMesh.material.emissive.setHex(0x550088); }
       if(equippedRope === 'sponsor') { ropeMesh.material.color.setHex(0x9b59b6); ropeMesh.material.emissive.setHex(0x220044); }
@@ -3387,6 +3437,9 @@
       let subBonus = Math.floor(baseEarned * multiplier) - baseEarned;
       let totalEarned = baseEarned + subBonus;
       addCoins(totalEarned);
+      if (typeof window.syncAccountSaveToCloud === 'function' && window._onlineModeEnabled !== false) {
+        window.syncAccountSaveToCloud(true);
+      }
 
       for (let key in questsData) {
         let q = questsData[key];
@@ -3428,6 +3481,7 @@
       { id: 'lava', name: 'Лава', value: 1000 },
       { id: 'ski', name: 'Лыжи 🎿', value: 1000 },
       { id: 'sponsor', name: 'Спонсор 💜', value: 1200 },
+      { id: 'dragon', name: 'Дракон 🐉', value: 1500 },
       { id: 'christmas', name: 'Рождество 🎄', value: 2000 },
       { id: 'mercedes', name: 'Mercedes F1 🏎️', value: 2000 },
       { id: 'leaf', name: 'Листочек 🍃', value: 2000 },
@@ -3457,7 +3511,7 @@
         good: () => ownedGood, list: () => ownedList, color: () => ownedColor,
         lava: () => ownedLava, ski: () => ownedSki, sponsor: () => ownedSponsorRope,
         christmas: () => ownedChristmas, mercedes: () => ownedMercedes, leaf: () => ownedLeaf,
-        oak: () => ownedOak, elytra: () => ownedElytra, flower: () => ownedFlower,
+        oak: () => ownedOak, dragon: () => ownedDragon, elytra: () => ownedElytra, flower: () => ownedFlower,
         halloween: () => ownedHalloween, daisy: () => ownedDaisy
       };
       return getters[id] ? getters[id]() : false;
@@ -3468,6 +3522,7 @@
       if (id === 'good') { ownedGood = b; localStorage.setItem('my_game_good_rope', String(b)); }
       else if (id === 'list') { ownedList = b; localStorage.setItem('my_game_list_rope', String(b)); }
       else if (id === 'color') { ownedColor = b; localStorage.setItem('my_game_color_rope', String(b)); }
+      else if (id === 'dragon') { ownedDragon = b; localStorage.setItem('my_game_dragon_rope', String(b)); }
       else if (id === 'lava') { ownedLava = b; localStorage.setItem('my_game_lava_rope', String(b)); }
       else if (id === 'ski') { ownedSki = b; localStorage.setItem('my_game_ski_rope', String(b)); }
       else if (id === 'sponsor') { ownedSponsorRope = b; localStorage.setItem('my_game_sponsor_rope', String(b)); }
@@ -4271,7 +4326,7 @@
     basic: 0x95a5a6, good: 0x3498db, color: 0xff6b81, halloween: 0xff7518,
     christmas: 0xc0392b, ski: 0x0984e3, list: 0xe67e22, oak: 0x8d5524,
     mercedes: 0x00a19c, leaf: 0x2ecc71, flower: 0xff69b4, daisy: 0xf1c40f,
-    lava: 0xff3b30, elytra: 0x9b59b6, sponsor: 0x8e44ad, elite: 0xffd700
+    dragon: 0xd63031, lava: 0xff3b30, elytra: 0x9b59b6, sponsor: 0x8e44ad, elite: 0xffd700
   };
 
   var ONLINE_PREF_KEY = "my_game_online_enabled";
@@ -5513,7 +5568,9 @@
     });
   }
 
-  function cleanupAbandonedParties() {
+  var PARTY_FRESH_GRACE_MS = 120000; // 2 min protection for newly created rooms
+
+  function cleanupAbandonedParties(excludePid) {
     if (!db || !isConnected || !onlineModeEnabled) return;
     db.ref("parties").once("value").then(function (snap) {
       var all = snap.val();
@@ -5521,15 +5578,17 @@
       var nowServer = Date.now() + serverTimeOffset;
       for (var pid in all) {
         if (!Object.prototype.hasOwnProperty.call(all, pid)) continue;
-        if (pid === currentPartyId) continue;
+        if (pid === currentPartyId || (excludePid && pid === excludePid)) continue;
         var p = all[pid] || {};
         var meta = p.meta || {};
         var members = p.members || {};
         var memberIds = Object.keys(members);
-        var isExpired = Boolean(meta.expiresAt && nowServer >= meta.expiresAt);
-        var isEmptyOld = (memberIds.length === 0) && (!meta.emptySince || (nowServer - meta.emptySince >= PARTY_EMPTY_DELETE_MS));
-        var createdVeryOld = (memberIds.length === 0) && (!meta.createdAt || (nowServer - meta.createdAt >= PARTY_EMPTY_DELETE_MS));
-        if (isExpired || isEmptyOld || createdVeryOld) {
+        var createdAt = Number(meta.createdAt) || 0;
+        var isFresh = createdAt > 0 && (nowServer - createdAt < PARTY_FRESH_GRACE_MS);
+        var isExpired = Boolean(meta.expiresAt && nowServer >= meta.expiresAt + 15000);
+        var isEmptyMarkedOld = (memberIds.length === 0) && Boolean(meta.emptySince) && (nowServer - meta.emptySince >= PARTY_EMPTY_DELETE_MS);
+        var isEmptyStale = (memberIds.length === 0) && !isFresh;
+        if (isExpired || isEmptyMarkedOld || isEmptyStale) {
           db.ref("parties/" + pid).remove().catch(function () {});
         }
       }
@@ -5564,7 +5623,7 @@
     }, 1000);
   }
 
-  function joinParty(pid) {
+  function joinParty(pid, skipMemberWrite) {
     if (!db || !isConnected || !onlineModeEnabled || !pid) return;
     if (currentPartyId && currentPartyId !== pid) {
       leavePartyInternal(false, false);
@@ -5575,19 +5634,22 @@
 
     currentPartyId = String(pid);
     currentPartyMembers = {};
+    currentPartyMembers[String(playerId)] = { id: String(playerId), name: displayName || "\u0418\u0433\u0440\u043e\u043a" };
     partyChatMessages = [];
     partyChatUnread = 0;
     partyLastSeenChatTs = Date.now() + serverTimeOffset;
 
     var myMemberRef = db.ref("parties/" + currentPartyId + "/members/" + playerId);
     myMemberRef.onDisconnect().remove();
-    myMemberRef.set({
-      id: String(playerId),
-      name: displayName || "\u0418\u0433\u0440\u043e\u043a",
-      joinedAt: firebase.database.ServerValue.TIMESTAMP
-    });
-    // Cancel pending 10s deletion if someone joined back
-    db.ref("parties/" + currentPartyId + "/meta/emptySince").remove().catch(function () {});
+    if (!skipMemberWrite) {
+      myMemberRef.set({
+        id: String(playerId),
+        name: displayName || "\u0418\u0433\u0440\u043e\u043a",
+        joinedAt: firebase.database.ServerValue.TIMESTAMP
+      });
+      // Cancel pending 10s deletion if someone joined back
+      db.ref("parties/" + currentPartyId + "/meta/emptySince").remove().catch(function () {});
+    }
 
     partyMembersRef = db.ref("parties/" + currentPartyId + "/members");
     partyMembersRef.on("value", function (snap) {
@@ -5597,16 +5659,20 @@
       if (fWin && fWin.style.display === "block") renderFriendsModal();
     });
 
+    var joinLocalTs = Date.now();
+    var hasSeenLiveMeta = false;
     partyMetaRef = db.ref("parties/" + currentPartyId + "/meta");
     partyMetaRef.on("value", function (snap) {
       var m = snap.val();
       if (!m) {
+        if (!hasSeenLiveMeta && (Date.now() - joinLocalTs < 4000)) return;
         if (currentPartyId === String(pid)) {
           leavePartyInternal(true, false);
           showBottomToast("\ud83d\udeaa \u041f\u0430\u0442\u0438 \u0437\u0430\u043a\u0440\u044b\u0442\u043e \u0438 \u0443\u0434\u0430\u043b\u0435\u043d\u043e", 2600);
         }
         return;
       }
+      hasSeenLiveMeta = true;
       currentPartyMeta = m;
       updatePartyPill();
       var fWin = document.getElementById("friends-list-window");
@@ -6050,6 +6116,52 @@
 
   // === 8. PUBLIC API FOR BUTTONS ===
   window.OnlineEngine = {
+    refreshCoinsFromCloud: function () {
+      if (!onlineModeEnabled) {
+        showBottomToast("\u26aa \u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u043a\u043b\u044e\u0447\u0438 \u043e\u043d\u043b\u0430\u0439\u043d (\u0437\u0435\u043b\u0451\u043d\u0430\u044f \u043a\u043d\u043e\u043f\u043a\u0430)", 2500);
+        return;
+      }
+      if (!db || !isConnected) {
+        showBottomToast("\u26a0\ufe0f \u041d\u0435\u0442 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c", 2400);
+        return;
+      }
+      if (localStorage.getItem("my_game_auth_done") !== "true") {
+        showBottomToast("\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u043e\u0439\u0434\u0438 \u0432 \u0430\u043a\u043a\u0430\u0443\u043d\u0442", 2400);
+        return;
+      }
+      var now = Date.now();
+      if (window._lastCoinRefreshTs && (now - window._lastCoinRefreshTs < 3000)) return;
+      window._lastCoinRefreshTs = now;
+
+      var hdl = localStorage.getItem("my_game_auth_handle") || handle;
+      var key = sanitizeKey(String(hdl || "").replace(/^@+/, ""));
+      if (!key) return;
+
+      var btn = document.getElementById("coins-refresh-btn");
+      if (btn) btn.classList.add("spinning");
+
+      db.ref("accounts/" + key + "/saveData/coins").once("value").then(function (snap) {
+        if (btn) btn.classList.remove("spinning");
+        var cloudCoins = snap.val();
+        if (typeof cloudCoins !== "number" || isNaN(cloudCoins)) {
+          showBottomToast("\u2705 \u0411\u0430\u043b\u0430\u043d\u0441 \u0430\u043a\u0442\u0443\u0430\u043b\u0435\u043d: " + userCoins + " \ud83e\ude99", 2200);
+          return;
+        }
+        cloudCoins = Math.max(0, Math.floor(cloudCoins));
+        if (cloudCoins !== userCoins) {
+          userCoins = cloudCoins;
+          localStorage.setItem("my_game_coins", String(userCoins));
+          if (typeof updateCoinsUI === "function") updateCoinsUI();
+          showBottomToast("\ud83d\udd04 \u0411\u0430\u043b\u0430\u043d\u0441 \u043e\u0431\u043d\u043e\u0432\u043b\u0451\u043d: " + userCoins + " \ud83e\ude99", 2500);
+        } else {
+          showBottomToast("\u2705 \u0411\u0430\u043b\u0430\u043d\u0441 \u0443\u0436\u0435 \u0430\u043a\u0442\u0443\u0430\u043b\u0435\u043d: " + userCoins + " \ud83e\ude99", 2200);
+        }
+      }).catch(function () {
+        if (btn) btn.classList.remove("spinning");
+        showBottomToast("\u274c \u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u0431\u0430\u043b\u0430\u043d\u0441", 2400);
+      });
+    },
+
     backToProfile: function () {
       openProfile();
     },
@@ -6351,12 +6463,19 @@
         createdAt: firebase.database.ServerValue.TIMESTAMP,
         expiresAt: nowServer + PARTY_DURATION_MS
       };
+      var partyPayload = { meta: metaObj, members: {} };
+      partyPayload.members[String(playerId)] = {
+        id: String(playerId),
+        name: displayName || "\u0418\u0433\u0440\u043e\u043a",
+        joinedAt: firebase.database.ServerValue.TIMESTAMP
+      };
 
-      cleanupAbandonedParties();
-      db.ref("parties/" + newPid + "/meta").set(metaObj).then(function () {
+      // Atomic creation (meta + first member in ONE request) so room is never empty
+      db.ref("parties/" + newPid).set(partyPayload).then(function () {
         currentPartyMeta = { ownerId: metaObj.ownerId, ownerName: metaObj.ownerName, expiresAt: metaObj.expiresAt };
-        joinParty(newPid);
+        joinParty(newPid, true);
         sendInvite(newPid);
+        cleanupAbandonedParties(newPid);
       }).catch(function () {
         alert("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0437\u0434\u0430\u0442\u044c \u043f\u0430\u0442\u0438.");
       });
@@ -6373,13 +6492,16 @@
       db.ref("parties/" + targetPid + "/meta").once("value").then(function (snap) {
         var meta = snap.val();
         var nowServer = Date.now() + serverTimeOffset;
-        if (!meta || (meta.expiresAt && nowServer >= meta.expiresAt)) {
-          if (meta) db.ref("parties/" + targetPid).remove().catch(function () {});
+        var createdAt = (meta && Number(meta.createdAt)) || 0;
+        var isFresh = createdAt > 0 && (nowServer - createdAt < PARTY_FRESH_GRACE_MS);
+        var isExpired = Boolean(meta && meta.expiresAt && !isFresh && nowServer >= meta.expiresAt);
+        if (!meta || isExpired) {
+          if (meta && isExpired) db.ref("parties/" + targetPid).remove().catch(function () {});
           alert("\u042d\u0442\u043e \u043f\u0430\u0442\u0438 \u0443\u0436\u0435 \u0437\u0430\u043a\u0440\u044b\u043b\u043e\u0441\u044c!");
           return;
         }
         currentPartyMeta = meta;
-        joinParty(targetPid);
+        joinParty(targetPid, false);
         closeAllModals();
       }).catch(function () {});
     },
@@ -6522,9 +6644,16 @@
     }
   };
 
+  function resetStuckV141CooldownOnce() {
+    if (localStorage.getItem("my_game_v142_cd_reset") === "true") return;
+    localStorage.setItem("my_game_v142_cd_reset", "true");
+    savePartyCdLocal(0);
+  }
+
   function bootOnline() {
     try {
       setupUI();
+      resetStuckV141CooldownOnce();
       readPartyCdFromIdb();
       updateAllBadgesAndCounts();
       if (onlineModeEnabled) {
@@ -6947,7 +7076,7 @@
       "my_game_good_rope", "my_game_color_rope", "my_game_halloween_rope",
       "my_game_christmas_rope", "my_game_ski_rope", "my_game_list_rope",
       "my_game_oak_rope", "my_game_mercedes_rope", "my_game_leaf_rope",
-      "my_game_flower_rope", "my_game_daisy_rope", "my_game_lava_rope",
+      "my_game_flower_rope", "my_game_daisy_rope", "my_game_dragon_rope", "my_game_lava_rope",
       "my_game_elytra_rope", "my_game_sponsor_rope", "my_game_elite_rope",
       "my_game_power_clear", "my_game_owned_city", "my_game_sub_merc",
       "my_game_used_trial", "my_game_w_rain", "my_game_w_fog",
@@ -7114,7 +7243,7 @@
     if (data.promoChristmas2027) localStorage.setItem("my_game_promo_christmas2027", "true");
     if (data.promoNew2027) localStorage.setItem("my_game_promo_new2027", "true");
     if (data.ropes) {
-      var rKeys = ["good","color","halloween","christmas","ski","list","oak","mercedes","leaf","flower","daisy","lava","elytra","sponsor","elite"];
+      var rKeys = ["good","color","halloween","christmas","ski","list","oak","mercedes","leaf","flower","daisy","dragon","lava","elytra","sponsor","elite"];
       for (var i = 0; i < rKeys.length; i++) {
         var k = rKeys[i];
         localStorage.setItem("my_game_" + k + "_rope", data.ropes[k] ? "true" : "false");
