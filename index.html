@@ -255,7 +255,12 @@
     .tab.active { color: #333; border-bottom: 3px solid #3498db; background: white; }
     .tab-content { padding: 16px; font-size: 18px; font-weight: bold; color: #555; text-align: center; max-height: 50dvh; overflow-y: auto; touch-action: pan-y; }
 
-    #settings-account, #settings-codes, #settings-graphics, #settings-updates { display: none; }
+    #settings-account, #settings-change-password, #settings-codes, #settings-graphics, #settings-updates { display: none; }
+    #settings-change-password .input-group input {
+      background: #ffffff; color: #1e293b; border: 2px solid #cbd5e1;
+      user-select: text; -webkit-user-select: text; touch-action: auto; outline: none;
+    }
+    #settings-change-password .input-group input:focus { border-color: #0984e3; }
     .settings-btn { background: #f4f6f9; border: 2px solid #e2e8f0; padding: 14px; border-radius: 12px; margin-bottom: 10px; font-size: 15px; font-weight: bold; cursor: pointer; text-align: left; }
     .settings-btn:active { transform: scale(0.98); }
     .input-group { text-align: left; margin-bottom: 14px; }
@@ -428,7 +433,7 @@
       <button class="square-btn" onclick="openModal('settings-window'); backToSettingsMain();">⚙️</button>
     </div>
 
-    <button id="update-btn" class="hide-in-game" onclick="openModal('update-window')">❗️ v<span class="game-version-text">1.4.0</span></button>
+    <button id="update-btn" class="hide-in-game" onclick="openModal('update-window')">❗️ v<span class="game-version-text">1.4.1</span></button>
 
     <div id="play-wrapper" class="hide-in-game">
       <button id="play-btn" onclick="startGame()">ИГРАТЬ</button>
@@ -555,7 +560,7 @@
 
       <div class="tab-content" id="shop-promos" style="padding: 15px; display: none;">
         <p style="font-size:13px; color:#555; margin:0 0 10px 0; font-weight:normal;">Введи промокод, чтобы открыть специальные бонусы магазина:</p>
-        <input type="text" id="promo-code-input" class="promo-input" placeholder="Например: Christmas2027" autocomplete="off">
+        <input type="text" id="promo-code-input" class="promo-input" placeholder="Например: New2027" autocomplete="off">
         <button class="action-btn" style="width:100%; padding:11px; font-size:15px;" onclick="activatePromoCode()">🎟️ Активировать</button>
         <div id="promo-status-box" class="promo-status-box">Активных промокодов нет.</div>
       </div>
@@ -645,8 +650,10 @@
 
     <!-- ОБНОВЛЕНИЕ -->
     <div id="update-window" class="modal-window common-window">
-      <h2 style="margin-top:0" id="update-window-title">Обновление 1.4.0 🌿⚡</h2>
+      <h2 style="margin-top:0" id="update-window-title">Обновление 1.4.1 🔑🎉</h2>
       <div id="update-window-body" style="text-align:left; font-size: 14px; line-height: 1.45;">
+        🔑 <b>Смена пароля в настройках:</b> Зайди в <b>⚙️ → Данные аккаунта → Изменить пароль</b>, введи новый пароль дважды и сохрани его прямо в базе данных.<br><br>
+        🎉 <b>Новогодний промокод New2027:</b> Ввод доступен до <b>31 декабря 2026, 00:00</b>! Даёт сразу <b>+1000 🪙</b>, открывает всё в наличии в магазине и снижает цену подписки <b>«Элита» до 2500 🪙</b> (акция действует до 2 января 2027).<br><br>
         🟢 <b>Кнопка «Онлайн / Оффлайн» рядом с погодой:</b> Переключай режим в одно нажатие! В оффлайне база полностью отключается (0 байт трафика), а внизу экрана всегда показывается статус.<br><br>
         ⚡ <b>Максимальная экономия базы:</b> Вне пати игра не спамит координатами — отправляется лишь лёгкий пинг раз в 2 минуты. В АФК сохранения не отправляются, если прогресс не менялся.<br><br>
         🤝 <b>Новая система Пати (50 мин + общий чат):</b> В комнате появился общий чат на 10 последних сообщений и таймер на 50 минут (владелец может продлить +30 мин за 200 🪙). Через 10 секунд после выхода всех участников комната и чат полностью удаляются из базы.<br><br>
@@ -733,7 +740,7 @@
       <!-- РАЗДЕЛ ОБНОВЛЕНИЙ (OTA) -->
       <div id="settings-updates">
         <h2 style="margin-top:0; margin-bottom:8px;">Обновления 🔄</h2>
-        <div class="ota-version-badge">Версия игры: v<span class="game-version-text">1.4.0</span></div>
+        <div class="ota-version-badge">Версия игры: v<span class="game-version-text">1.4.1</span></div>
         <p style="font-size:12px; color:#666; margin:0 0 10px 0; text-align:left;">
           Вставь зашифрованный код обновления (<b>OTA1:...</b>), чтобы установить новые функции или исправить ошибки прямо внутри игры.
         </p>
@@ -753,6 +760,7 @@
         <div class="input-group"><label>Личный ID игрока</label><input type="text" class="my-player-id-input" value="000000" disabled></div>
         <div class="input-group"><label>Отображаемый ник</label><input type="text" class="my-display-name-input" value="Игрок" disabled></div>
         <div class="input-group"><label>Юзернейм (@)</label><input type="text" class="my-handle-input" value="username" disabled></div>
+        <div class="settings-btn" onclick="showSettingsTab('settings-change-password')" style="border-color:#74b9ff; background:#eef7ff; color:#0984e3; text-align:center; margin-top:6px;">🔑 Изменить пароль</div>
 
         <hr style="border:0; border-top:1px solid #ddd; margin:15px 0;">
         <h3 style="margin-top:0; margin-bottom:5px; font-size:15px; color:#e74c3c;">Опасная зона</h3>
@@ -760,6 +768,22 @@
         <button class="action-btn" style="width:100%; margin-bottom:10px; background:#e74c3c; padding:10px;" onclick="logoutAccount()">Выйти из аккаунта 🚪</button>
 
         <button class="close-btn" style="background:#95a5a6;" onclick="backToSettingsMain()">Назад</button>
+      </div>
+
+      <!-- СМЕНА ПАРОЛЯ -->
+      <div id="settings-change-password" style="padding-bottom: 10px;">
+        <h2 style="margin-top:0">Изменить пароль 🔑</h2>
+        <div class="input-group">
+          <label>Введите новый пароль</label>
+          <input type="password" id="chg-pass-new" maxlength="32" placeholder="Новый пароль (от 4 символов)" autocomplete="new-password">
+        </div>
+        <div class="input-group">
+          <label>Повторите новый пароль</label>
+          <input type="password" id="chg-pass-confirm" maxlength="32" placeholder="Повтори новый пароль" autocomplete="new-password">
+        </div>
+        <div id="chg-pass-err" style="display:none; color:#e74c3c; font-size:12px; font-weight:800; margin-bottom:10px; text-align:left; line-height:1.35;"></div>
+        <button class="action-btn" id="btn-chg-pass-submit" style="width:100%; padding:11px; font-size:15px; margin-bottom:8px;" onclick="AuthEngine.changePassword()">Изменить</button>
+        <button class="close-btn" style="background:#95a5a6; margin-top:4px;" onclick="showSettingsTab('settings-account')">Назад</button>
       </div>
 
       <!-- РАЗДЕЛ КОДОВ -->
@@ -836,7 +860,7 @@
       try { return JSON.parse(str); } catch (e) { return fallback; }
     }
 
-    const GAME_BASE_VERSION = '1.4.0';
+    const GAME_BASE_VERSION = '1.4.1';
     let currentGameVersion = GAME_BASE_VERSION;
     let graphicsQuality = localStorage.getItem('my_game_gfx_quality') || 'high';
 
@@ -867,14 +891,27 @@
     let ownedList = localStorage.getItem('my_game_list_rope') === 'true';
     let ownedOak = localStorage.getItem('my_game_oak_rope') === 'true';
 
-    // Сроки акций и промокода Christmas2027
+    // Сроки акций и промокодов Christmas2027 и New2027
     const SKI_ROPE_END = new Date('2027-01-05T23:59:59').getTime();
     const PROMO_CHRISTMAS_INPUT_DEADLINE = new Date('2026-12-27T00:00:00').getTime();
     const PROMO_CHRISTMAS_EFFECT_END = new Date('2027-01-02T00:00:00').getTime();
     let promoChristmas2027Used = localStorage.getItem('my_game_promo_christmas2027') === 'true';
 
+    const PROMO_NEW2027_INPUT_DEADLINE = new Date('2026-12-31T00:00:00').getTime();
+    const PROMO_NEW2027_EFFECT_END = new Date('2027-01-02T00:00:00').getTime();
+    let promoNew2027Used = localStorage.getItem('my_game_promo_new2027') === 'true';
+
     function isChristmasPromoActive() {
       return promoChristmas2027Used && Date.now() < PROMO_CHRISTMAS_EFFECT_END;
+    }
+    function isNew2027PromoActive() {
+      return promoNew2027Used && Date.now() < PROMO_NEW2027_EFFECT_END;
+    }
+    function isAllInStockPromoActive() {
+      return isChristmasPromoActive() || isNew2027PromoActive();
+    }
+    function getEliteSubPrice() {
+      return isNew2027PromoActive() ? 2500 : 3000;
     }
     function isSkiRopeAvailable() {
       return Date.now() <= SKI_ROPE_END;
@@ -992,11 +1029,18 @@
     }
     checkAndRefreshQuests();
 
+    let _lastPromoAllStockState = isAllInStockPromoActive();
+    let _lastPromoNew2027State = isNew2027PromoActive();
     setInterval(() => {
       let now = Date.now();
       checkSubscription();
-      if (now >= shopNextRefresh) {
-        checkAndRefreshShop();
+      let curAllStock = isAllInStockPromoActive();
+      let curNew2027 = isNew2027PromoActive();
+      let promoStateChanged = (curAllStock !== _lastPromoAllStockState) || (curNew2027 !== _lastPromoNew2027State);
+      _lastPromoAllStockState = curAllStock;
+      _lastPromoNew2027State = curNew2027;
+      if (now >= shopNextRefresh || promoStateChanged) {
+        if (now >= shopNextRefresh) checkAndRefreshShop();
         if (document.getElementById('shop-window').style.display === 'block') openShop();
       }
       let diff = Math.max(0, shopNextRefresh - now);
@@ -1101,13 +1145,23 @@
       if (el) el.style.display = 'none';
     }
     function showSettingsTab(tabId) {
-      ['settings-main', 'settings-account', 'settings-codes', 'settings-graphics', 'settings-updates', 'settings-offline'].forEach(id => {
+      ['settings-main', 'settings-account', 'settings-change-password', 'settings-codes', 'settings-graphics', 'settings-updates', 'settings-offline'].forEach(id => {
         let el = document.getElementById(id);
         if (el) el.style.display = (id === tabId) ? 'block' : 'none';
       });
       if (tabId === 'settings-updates') GameOTA.renderInstalledList();
       if (tabId === 'settings-graphics') updateGraphicsUI();
       if (tabId === 'settings-offline') OfflineEngine.updateUI();
+      if (tabId === 'settings-change-password') {
+        let p1 = document.getElementById('chg-pass-new');
+        let p2 = document.getElementById('chg-pass-confirm');
+        let err = document.getElementById('chg-pass-err');
+        let btn = document.getElementById('btn-chg-pass-submit');
+        if (p1) p1.value = '';
+        if (p2) p2.value = '';
+        if (err) { err.style.display = 'none'; err.innerText = ''; }
+        if (btn) btn.disabled = false;
+      }
     }
     function backToSettingsMain() { showSettingsTab('settings-main'); }
 
@@ -1337,15 +1391,33 @@
       let box = document.getElementById('promo-status-box');
       if (!box) return;
       let now = Date.now();
+      let activeLines = [];
+      let expiredLines = [];
+
+      if (isNew2027PromoActive()) {
+        let diff = PROMO_NEW2027_EFFECT_END - now;
+        let days = Math.floor(diff / 86400000);
+        let hrs = Math.floor((diff % 86400000) / 3600000);
+        activeLines.push('✅ <b>New2027 активен!</b><br>+1000 🪙 получено, всё в наличии в магазине, а подписка «Элита» стоит <b>2500 🪙</b> вместо 3000 🪙.<br>Действует до 02.01.2027 (осталось ~' + days + ' дн. ' + hrs + ' ч.).');
+      } else if (promoNew2027Used) {
+        expiredLines.push('🎉 Промокод <b>New2027</b> был активирован ранее, но акция уже завершилась (02.01.2027). Витрина и цена Элиты (3000 🪙) вернулись в обычный режим.');
+      }
+
       if (isChristmasPromoActive()) {
         let diff = PROMO_CHRISTMAS_EFFECT_END - now;
         let days = Math.floor(diff / 86400000);
         let hrs = Math.floor((diff % 86400000) / 3600000);
-        box.innerHTML = '✅ <b>Christmas2027 активен!</b><br>Все скакалки и подписки доступны в наличии без ожидания витрины.<br>Действует до 02.01.2027 (осталось ~' + days + ' дн. ' + hrs + ' ч.).';
+        activeLines.push('✅ <b>Christmas2027 активен!</b><br>Все скакалки и подписки доступны в наличии без ожидания витрины.<br>Действует до 02.01.2027 (осталось ~' + days + ' дн. ' + hrs + ' ч.).');
+      } else if (promoChristmas2027Used) {
+        expiredLines.push('🎄 Промокод <b>Christmas2027</b> был активирован ранее, но его действие уже завершилось (02.01.2027).');
+      }
+
+      if (activeLines.length > 0) {
+        box.innerHTML = activeLines.join('<hr style="border:0;border-top:1px solid #bce8ce;margin:8px 0;">');
         box.style.borderColor = '#2ecc71';
         box.style.background = '#eafaf1';
-      } else if (promoChristmas2027Used) {
-        box.innerHTML = '🎄 Промокод <b>Christmas2027</b> был активирован ранее, но его действие уже завершилось (02.01.2027). Витрина работает в обычном режиме.';
+      } else if (expiredLines.length > 0) {
+        box.innerHTML = expiredLines.join('<br><br>');
         box.style.borderColor = '#cbd5e1';
         box.style.background = '#f4f6f9';
       } else {
@@ -1359,9 +1431,28 @@
       let inputEl = document.getElementById('promo-code-input');
       let raw = (inputEl ? inputEl.value : '').trim();
       if (!raw) { alert('Введите промокод!'); return; }
+      let codeLow = raw.toLowerCase();
+      let now = Date.now();
 
-      if (raw.toLowerCase() === 'christmas2027') {
-        let now = Date.now();
+      if (codeLow === 'new2027') {
+        if (promoNew2027Used) {
+          if (isNew2027PromoActive()) alert('✅ Промокод New2027 уже активирован и действует до 2 января 2027!');
+          else alert('❌ Срок действия промокода New2027 уже закончился.');
+          return;
+        }
+        if (now >= PROMO_NEW2027_INPUT_DEADLINE) {
+          alert('❌ Нет! Промокод New2027 больше нельзя ввести (ввод был доступен до 31 декабря 2026, 00:00).');
+          return;
+        }
+        promoNew2027Used = true;
+        localStorage.setItem('my_game_promo_new2027', 'true');
+        addCoins(1000);
+        if (typeof window.syncAccountSaveToCloud === 'function') window.syncAccountSaveToCloud(true);
+        if (inputEl) inputEl.value = '';
+        openShop();
+        switchShopTab('promos');
+        alert('🎉 Промокод New2027 активирован!\n• Тебе начислено +1000 🪙\n• Всё в наличии в магазине до 2 января 2027\n• Подписка «Элита» стоит 2500 🪙 вместо 3000 🪙!');
+      } else if (codeLow === 'christmas2027') {
         if (promoChristmas2027Used) {
           if (isChristmasPromoActive()) alert('✅ Промокод Christmas2027 уже активирован и действует до 2 января 2027!');
           else alert('❌ Срок действия промокода Christmas2027 уже закончился.');
@@ -1373,6 +1464,7 @@
         }
         promoChristmas2027Used = true;
         localStorage.setItem('my_game_promo_christmas2027', 'true');
+        if (typeof window.syncAccountSaveToCloud === 'function') window.syncAccountSaveToCloud(true);
         if (inputEl) inputEl.value = '';
         openShop();
         switchShopTab('promos');
@@ -1410,9 +1502,19 @@
     }
 
     function openShop() {
-      let allInStock = isChristmasPromoActive();
+      let allInStock = isAllInStockPromoActive();
       let promoBanner = document.getElementById('shop-promo-active-banner');
-      if (promoBanner) promoBanner.style.display = allInStock ? 'block' : 'none';
+      if (promoBanner) {
+        if (isNew2027PromoActive()) {
+          promoBanner.innerText = '🎉 Промокод New2027 активен до 02.01.2027: всё в наличии, Элита за 2500 🪙!';
+          promoBanner.style.display = 'block';
+        } else if (isChristmasPromoActive()) {
+          promoBanner.innerText = '🎄 Промокод Christmas2027 активен до 02.01.2027: всё в наличии!';
+          promoBanner.style.display = 'block';
+        } else {
+          promoBanner.style.display = 'none';
+        }
+      }
 
       function setupShopItem(btnId, type, basePrice, isOwned, expired = false) {
         let btn = document.getElementById(btnId);
@@ -1467,22 +1569,25 @@
       let timeLeft = subEndTime - Date.now();
       let hasOther = (type) => activeSubscription !== 'none' && activeSubscription !== type;
 
+      let allInStock = isAllInStockPromoActive();
+      let elitePrice = getEliteSubPrice();
+
       if (activeSubscription === 'participant') { bPart.innerText = `Активно (${formatTimeLeft(timeLeft)})`; bPart.className = "action-btn disabled"; bPart.disabled = true; }
       else if (hasOther('participant')) { bPart.innerText = "Другая активна"; bPart.className = "action-btn disabled"; bPart.disabled = true; }
-      else if ((!isChristmasPromoActive() && !shopStock.includes('sub_participant'))) { bPart.innerText = "Нет в наличии"; bPart.className = "action-btn disabled"; bPart.disabled = true; }
+      else if ((!allInStock && !shopStock.includes('sub_participant'))) { bPart.innerText = "Нет в наличии"; bPart.className = "action-btn disabled"; bPart.disabled = true; }
       else if (hasUsedTrial) { bPart.innerText = "300 🪙 (5 дн)"; bPart.className = "action-btn"; bPart.disabled = false; }
       else { bPart.innerText = "10 мин (Пробная)"; bPart.className = "action-btn"; bPart.disabled = false; }
 
       if (activeSubscription === 'sponsor') { bSpon.innerText = `Активно (${formatTimeLeft(timeLeft)})`; bSpon.className = "action-btn disabled"; bSpon.disabled = true; }
       else if (hasOther('sponsor')) { bSpon.innerText = "Другая активна"; bSpon.className = "action-btn disabled"; bSpon.disabled = true; }
-      else if ((!isChristmasPromoActive() && !shopStock.includes('sub_sponsor'))) { bSpon.innerText = "Нет в наличии"; bSpon.className = "action-btn disabled"; bSpon.disabled = true; }
+      else if ((!allInStock && !shopStock.includes('sub_sponsor'))) { bSpon.innerText = "Нет в наличии"; bSpon.className = "action-btn disabled"; bSpon.disabled = true; }
       else if (hasUsedTrial) { bSpon.innerText = "900 🪙 (5 дн)"; bSpon.className = "action-btn"; bSpon.disabled = false; }
       else { bSpon.innerText = "5 мин (Пробная)"; bSpon.className = "action-btn"; bSpon.disabled = false; }
 
       if (activeSubscription === 'elite') { bElite.innerText = `Активно (${formatTimeLeft(timeLeft)})`; bElite.className = "action-btn disabled"; bElite.disabled = true; }
       else if (hasOther('elite')) { bElite.innerText = "Другая активна"; bElite.className = "action-btn disabled"; bElite.disabled = true; }
-      else if ((!isChristmasPromoActive() && !shopStock.includes('sub_elite'))) { bElite.innerText = "Нет в наличии"; bElite.className = "action-btn disabled"; bElite.disabled = true; }
-      else { bElite.innerText = "3000 🪙 (5 дн)"; bElite.className = "action-btn"; bElite.disabled = false; }
+      else if ((!allInStock && !shopStock.includes('sub_elite'))) { bElite.innerText = "Нет в наличии"; bElite.className = "action-btn disabled"; bElite.disabled = true; }
+      else { bElite.innerText = `${elitePrice} 🪙 (5 дн)`; bElite.className = "action-btn"; bElite.disabled = false; }
     }
 
     function handleSubClick(type) {
@@ -1490,7 +1595,7 @@
       if (activeSubscription !== 'none') return;
       if (type === 'participant') { if (!hasUsedTrial) activateTrial('participant', 10); else buySub('participant', 300, 5); }
       if (type === 'sponsor') { if (!hasUsedTrial) activateTrial('sponsor', 5); else buySub('sponsor', 900, 5); }
-      if (type === 'elite') { buySub('elite', 3000, 5); }
+      if (type === 'elite') { buySub('elite', getEliteSubPrice(), 5); }
     }
 
     function activateTrial(type, mins) {
@@ -1693,6 +1798,7 @@
         id: playerId, coins: userCoins,
         bonus137196: localStorage.getItem('my_game_bonus_137196_claimed') === 'true',
         promoChristmas2027: promoChristmas2027Used,
+        promoNew2027: promoNew2027Used,
         ropes: {
           good: ownedGood, color: ownedColor, halloween: ownedHalloween, christmas: ownedChristmas, ski: ownedSki, list: ownedList, oak: ownedOak,
           mercedes: ownedMercedes, leaf: ownedLeaf, flower: ownedFlower,
@@ -1731,6 +1837,7 @@
         if (data.coins !== undefined) localStorage.setItem('my_game_coins', parseInt(data.coins) || 0);
         if (data.bonus137196) localStorage.setItem('my_game_bonus_137196_claimed', 'true');
         if (data.promoChristmas2027) localStorage.setItem('my_game_promo_christmas2027', 'true');
+        if (data.promoNew2027) localStorage.setItem('my_game_promo_new2027', 'true');
 
         if (data.ropes) {
           localStorage.setItem('my_game_good_rope', data.ropes.good ? 'true' : 'false');
@@ -1794,6 +1901,7 @@
         id: playerId, coins: userCoins,
         bonus137196: localStorage.getItem('my_game_bonus_137196_claimed') === 'true',
         promoChristmas2027: promoChristmas2027Used,
+        promoNew2027: promoNew2027Used,
         ropes: {
           good: ownedGood, color: ownedColor, halloween: ownedHalloween, christmas: ownedChristmas,
           ski: ownedSki, list: ownedList, oak: ownedOak,
@@ -1847,6 +1955,7 @@
           if (data.coins !== undefined) localStorage.setItem('my_game_coins', parseInt(data.coins) || 0);
           if (data.bonus137196) localStorage.setItem('my_game_bonus_137196_claimed', 'true');
           if (data.promoChristmas2027) localStorage.setItem('my_game_promo_christmas2027', 'true');
+          if (data.promoNew2027) localStorage.setItem('my_game_promo_new2027', 'true');
           if (data.ropes) {
             for (let k of ['good','color','halloween','christmas','ski','list','oak','mercedes','leaf','flower','daisy','lava','elytra','sponsor','elite']) {
               localStorage.setItem('my_game_' + k + '_rope', data.ropes[k] ? 'true' : 'false');
@@ -6842,7 +6951,7 @@
       "my_game_elytra_rope", "my_game_sponsor_rope", "my_game_elite_rope",
       "my_game_power_clear", "my_game_owned_city", "my_game_sub_merc",
       "my_game_used_trial", "my_game_w_rain", "my_game_w_fog",
-      "my_game_w_thunder", "my_game_w_snow", "my_game_promo_christmas2027"
+      "my_game_w_thunder", "my_game_w_snow", "my_game_promo_christmas2027", "my_game_promo_new2027"
     ];
     for (var i = 0; i < boolKeys.length; i++) {
       if (localStorage.getItem(boolKeys[i]) === "true") return true;
@@ -7003,6 +7112,7 @@
     if (data.coins !== undefined) localStorage.setItem("my_game_coins", parseInt(data.coins) || 0);
     if (data.bonus137196) localStorage.setItem("my_game_bonus_137196_claimed", "true");
     if (data.promoChristmas2027) localStorage.setItem("my_game_promo_christmas2027", "true");
+    if (data.promoNew2027) localStorage.setItem("my_game_promo_new2027", "true");
     if (data.ropes) {
       var rKeys = ["good","color","halloween","christmas","ski","list","oak","mercedes","leaf","flower","daisy","lava","elytra","sponsor","elite"];
       for (var i = 0; i < rKeys.length; i++) {
@@ -7750,8 +7860,90 @@
     }
   };
 
-  // === 6. AUTH ACTIONS (APPLICATION / LOGIN / MIGRATE) ===
+  function showChangePassError(msg) {
+    var box = document.getElementById("chg-pass-err");
+    if (!box) return;
+    if (!msg) {
+      box.style.display = "none";
+      box.textContent = "";
+    } else {
+      box.style.display = "block";
+      box.textContent = msg;
+    }
+  }
+
+  // === 6. AUTH ACTIONS (APPLICATION / LOGIN / MIGRATE / CHANGE PASSWORD) ===
   window.AuthEngine = {
+    changePassword: function () {
+      showChangePassError("");
+      if (window._isBannedPlayer) {
+        showChangePassError("\u0410\u043a\u043a\u0430\u0443\u043d\u0442 \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d.");
+        return;
+      }
+      if (localStorage.getItem(AUTH_DONE_KEY) !== "true") {
+        showChangePassError("\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u043e\u0439\u0434\u0438 \u0432 \u0430\u043a\u043a\u0430\u0443\u043d\u0442!");
+        return;
+      }
+      if (window._onlineModeEnabled === false) {
+        showChangePassError("\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u043a\u043b\u044e\u0447\u0438 \u043e\u043d\u043b\u0430\u0439\u043d (\u0437\u0435\u043b\u0451\u043d\u0430\u044f \u043a\u043d\u043e\u043f\u043a\u0430 \u0440\u044f\u0434\u043e\u043c \u0441 \u043f\u043e\u0433\u043e\u0434\u043e\u0439)!");
+        return;
+      }
+      var db = getDbSafe();
+      if (!db) {
+        showChangePassError("\u041d\u0435\u0442 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443. \u041f\u0440\u043e\u0432\u0435\u0440\u044c \u0438\u043d\u0442\u0435\u0440\u043d\u0435\u0442.");
+        return;
+      }
+
+      var p1Inp = document.getElementById("chg-pass-new");
+      var p2Inp = document.getElementById("chg-pass-confirm");
+      var btn = document.getElementById("btn-chg-pass-submit");
+      var p1 = p1Inp ? p1Inp.value : "";
+      var p2 = p2Inp ? p2Inp.value : "";
+
+      if (!p1 || p1.length < 4) {
+        showChangePassError("\u041f\u0430\u0440\u043e\u043b\u044c \u0434\u043e\u043b\u0436\u0435\u043d \u0431\u044b\u0442\u044c \u043e\u0442 4 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432.");
+        return;
+      }
+      if (p1 !== p2) {
+        showChangePassError("\u041f\u0430\u0440\u043e\u043b\u0438 \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0442! \u041f\u0440\u043e\u0432\u0435\u0440\u044c \u0438 \u0432\u0432\u0435\u0434\u0438 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        return;
+      }
+
+      var myHdl = localStorage.getItem(AUTH_HANDLE_KEY) || handle;
+      var myKey = sanitizeAuthKey(myHdl);
+      if (!myKey) {
+        showChangePassError("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0438\u0442\u044c \u044e\u0437\u0435\u0440\u043d\u0435\u0439\u043c \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430.");
+        return;
+      }
+
+      var newHash = hashPassword(p1);
+      if (btn) btn.disabled = true;
+
+      db.ref("accounts/" + myKey).once("value").then(function (snap) {
+        if (!snap.exists()) {
+          showChangePassError("\u0410\u043a\u043a\u0430\u0443\u043d\u0442 @" + myHdl + " \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d \u0432 \u0431\u0430\u0437\u0435.");
+          if (btn) btn.disabled = false;
+          return;
+        }
+        return db.ref("accounts/" + myKey).update({
+          passHash: newHash,
+          updatedAt: firebase.database.ServerValue.TIMESTAMP
+        }).then(function () {
+          if (p1Inp) p1Inp.value = "";
+          if (p2Inp) p2Inp.value = "";
+          if (btn) btn.disabled = false;
+          if (typeof window._showBottomToast === "function") {
+            window._showBottomToast("\ud83d\udd11 \u041f\u0430\u0440\u043e\u043b\u044c \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u0438\u0437\u043c\u0435\u043d\u0451\u043d!", 3000);
+          }
+          alert("\u2705 \u041f\u0430\u0440\u043e\u043b\u044c \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u0438\u0437\u043c\u0435\u043d\u0451\u043d! \u0417\u0430\u043f\u043e\u043c\u043d\u0438 \u0435\u0433\u043e \u0434\u043b\u044f \u0432\u0445\u043e\u0434\u0430.");
+          if (typeof showSettingsTab === "function") showSettingsTab("settings-account");
+        });
+      }).catch(function () {
+        showChangePassError("\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f \u043f\u0430\u0440\u043e\u043b\u044f. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+        if (btn) btn.disabled = false;
+      });
+    },
+
     switchTab: function (tab) {
       authMode = (tab === "login") ? "login" : "register";
       renderAuthMode();
@@ -7986,6 +8178,15 @@
     authInitialized = true;
     try {
       injectAuthAndAdminUI();
+      var chgConfirmInp = document.getElementById("chg-pass-confirm");
+      if (chgConfirmInp) {
+        chgConfirmInp.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            AuthEngine.changePassword();
+          }
+        });
+      }
       initDeviceIdentity().then(function () {
         openAuthOverlayIfNeeded();
         startSecurityAndRoleWatchers();
